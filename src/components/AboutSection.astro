@@ -1,0 +1,150 @@
+---
+---
+
+<section id="about" class="section-band">
+  <div class="grid-12 about__grid">
+    <aside class="about__rail">
+      <p class="eyebrow">About · ANAXMD</p>
+      <h2 class="section-heading about__heading">Why I build systems to break them</h2>
+      <dl class="about__meta">
+        <div>
+          <dt>Focus</dt>
+          <dd>Distributed Systems · Backend Engineering · Android Development</dd>
+        </div>
+        <div>
+          <dt>Primary Stack</dt>
+          <dd>Go · Kotlin · PostgreSQL · Redis · TypeScript</dd>
+        </div>
+      </dl>
+    </aside>
+
+    <div class="about__body">
+      <p class="about__lead">
+        Most software looks fine on the happy path. I’m interested in what happens when a process
+        receives <code>kill -9</code> mid-step, a disk drops unsynced bytes, or a slow reader
+        races a cache invalidation.
+      </p>
+      <p class="about__copy">
+        Across these five repositories, the recurring goal is to make failure modes observable and
+        reproducible: running a zero-I/O Raft core inside both deterministic fault simulations and
+        WebAssembly, verifying WAL recovery on simulated crashes, testing lease adoption under
+        process termination, and building an offline-first Amharic reader that works without a
+        network connection.
+      </p>
+
+      <div class="about__ledger" aria-label="Verification habits across repositories">
+        <div class="about__ledger-item">
+          <span class="eyebrow">01 · Deterministic Replay</span>
+          <p>
+            <code>ForgeDB</code> and <code>raft-lab</code> run single-seed simulations so any
+            discovered bug or trace replays bit for bit.
+          </p>
+        </div>
+        <div class="about__ledger-item">
+          <span class="eyebrow">02 · Real Failure Harnesses</span>
+          <p>
+            <code>durable-engine</code> tests worker recovery with <code>kill -9</code>;
+            <code>student-directory</code> tests slow-reader cache races in CI against live
+            PostgreSQL and Redis.
+          </p>
+        </div>
+        <div class="about__ledger-item">
+          <span class="eyebrow">03 · Honest Boundaries</span>
+          <p>
+            Each repository documents what it intentionally omits or defers instead of claiming
+            production completeness where tradeoffs were made.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .about__rail,
+  .about__body {
+    grid-column: 1 / -1;
+  }
+
+  .about__heading {
+    margin-top: 8px;
+  }
+
+  .about__meta {
+    display: grid;
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .about__meta dt {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+  }
+
+  .about__meta dd {
+    font-size: 0.875rem;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+
+  .about__body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .about__lead {
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--ink);
+    max-width: 60ch;
+  }
+
+  .about__copy {
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    color: var(--ink-muted);
+    max-width: 64ch;
+  }
+
+  .about__ledger {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-top: 8px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .about__ledger-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  @media (min-width: 768px) {
+    .about__ledger {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .about__rail {
+      grid-column: 1 / span 4;
+    }
+
+    .about__body {
+      grid-column: 6 / span 7;
+    }
+  }
+</style>

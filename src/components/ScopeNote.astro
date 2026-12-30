@@ -1,0 +1,30 @@
+---
+interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
+---
+
+<div class="scope-note" role="note" aria-label={label}>
+  <p class="eyebrow">{label}</p>
+  <div class="scope-note__body">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .scope-note {
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--ink);
+    background-color: rgba(20, 20, 20, 0.025);
+  }
+
+  .scope-note__body {
+    margin-top: 6px;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+</style>

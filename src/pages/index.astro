@@ -1,0 +1,509 @@
+---
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-500.css';
+
+import '../styles/hero.css';
+import '../styles/sections.css';
+
+import Topbar from '../components/Topbar.astro';
+import ForgeDBDossier from '../components/ForgeDBDossier.astro';
+import SelectedWorks from '../components/SelectedWorks.astro';
+import AboutSection from '../components/AboutSection.astro';
+import FooterSection from '../components/FooterSection.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Go ahead. Break it. — ANAXMD</title>
+    <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+    <meta
+      name="description"
+      content="Interactive 5-node Raft consensus experiment running the raft-lab Go simulator in WebAssembly."
+    />
+  </head>
+  <body>
+    <a href="#top" class="skip-link">Skip to main content</a>
+    <div class="page">
+      <Topbar />
+
+      <main id="top" class="hero">
+        <section class="hero__copy" aria-labelledby="hero-headline">
+          <h1 id="hero-headline" class="hero__headline">Go ahead. Break it.</h1>
+
+          <p class="hero__lead">
+            Five nodes are running Raft. Stop one, or cut the network, and watch what the others
+            do.
+          </p>
+
+          <p class="hero__runtime-note">
+            This cluster runs the actual <code>raft-lab</code> Go simulator compiled to WebAssembly
+            (<code>sim.wasm</code>) on a simulated network—not a real network deployment. Every
+            role, term, commit index, and dropped packet below comes directly from the Go engine.
+          </p>
+
+          <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+            <span id="status-label" class="status-banner__label">Initializing WebAssembly</span>
+            <p id="status-text" class="status-banner__text">
+              Loading <code>sim.wasm</code> and starting a 5-node Raft cluster…
+            </p>
+          </div>
+
+          <div class="hero__links">
+            <a
+              href="https://anaxmd.github.io/raft-lab/"
+              class="hero__link"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open full raft-lab visualizer ↗
+            </a>
+            <a
+              href="https://github.com/ANAXMD/raft-lab"
+              class="hero__link"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Inspect Go source on GitHub ↗
+            </a>
+          </div>
+        </section>
+
+        <section class="cluster-stage" aria-label="Interactive 5-node Raft cluster">
+          <div class="cluster-stage__head">
+            <span class="cluster-stage__hint">CLICK ANY NODE TO CRASH / RESTART, OR USE CONTROLS</span>
+            <span id="sim-clock" class="cluster-stage__clock">t = 0 ms</span>
+          </div>
+
+          <div class="cluster-canvas">
+            <svg
+              id="cluster-svg"
+              viewBox="0 0 640 375"
+              class="cluster-svg"
+              role="img"
+              aria-labelledby="cluster-svg-title cluster-svg-desc"
+            >
+              <title id="cluster-svg-title">Five-node Raft cluster topology</title>
+              <desc id="cluster-svg-desc">
+                Interactive diagram of five Raft nodes N1 through N5 showing network links,
+                partitions, inflight messages, and live role, term, and commit index for each node.
+              </desc>
+              <g id="svg-partition-layer"></g>
+              <g id="svg-links-layer"></g>
+              <g id="svg-messages-layer"></g>
+              <g id="svg-nodes-layer"></g>
+            </svg>
+          </div>
+
+          <div id="fallback-box" class="fallback-box" hidden>
+            <strong>WebAssembly simulator unavailable.</strong>
+            <span id="fallback-reason"></span>
+            You can still explore the standalone
+            <a href="https://anaxmd.github.io/raft-lab/" target="_blank" rel="noopener noreferrer">
+              raft-lab live demo ↗
+            </a>.
+          </div>
+
+          <div class="controls" aria-label="Cluster failure controls">
+            <div class="controls__group">
+              <span class="controls__label">Nodes (Crash / Restart)</span>
+              <div id="node-controls" class="controls__row">
+                <button type="button" class="btn" data-node="1" disabled>Crash N1</button>
+                <button type="button" class="btn" data-node="2" disabled>Crash N2</button>
+                <button type="button" class="btn" data-node="3" disabled>Crash N3</button>
+                <button type="button" class="btn" data-node="4" disabled>Crash N4</button>
+                <button type="button" class="btn" data-node="5" disabled>Crash N5</button>
+              </div>
+            </div>
+
+            <div class="controls__group">
+              <span class="controls__label">Network &amp; Experiment</span>
+              <div class="controls__row">
+                <button type="button" id="btn-partition" class="btn btn--primary" disabled>
+                  Partition 3/2
+                </button>
+                <button type="button" id="btn-heal" class="btn" disabled>Heal Network</button>
+                <button type="button" id="btn-reset" class="btn" disabled>Reset</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <ForgeDBDossier />
+      <SelectedWorks />
+      <AboutSection />
+      <FooterSection />
+    </div>
+
+    <script>
+      import {
+        NODE_IDS,
+        ROLE_LABELS,
+        Role,
+        createInitialClusterState,
+        isLinkCut,
+        loadRaftWasm,
+        reduceEvent,
+        type ClusterState,
+        type NodeID,
+        type RaftSimAPI,
+        type SimCommand,
+        type SimEvent,
+      } from '../lib/raftSim';
+
+      const NODE_POS: Record<NodeID, { x: number; y: number }> = {
+        1: { x: 108, y: 82 },
+        2: { x: 248, y: 192 },
+        3: { x: 108, y: 302 },
+        4: { x: 518, y: 116 },
+        5: { x: 518, y: 268 },
+      };
+
+      const PAIRS: [NodeID, NodeID][] = [];
+      for (let i = 0; i < NODE_IDS.length; i++) {
+        for (let j = i + 1; j < NODE_IDS.length; j++) {
+          PAIRS.push([NODE_IDS[i], NODE_IDS[j]]);
+        }
+      }
+
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const svgPartition = document.getElementById('svg-partition-layer')!;
+      const svgLinks = document.getElementById('svg-links-layer')!;
+      const svgMessages = document.getElementById('svg-messages-layer')!;
+      const svgNodes = document.getElementById('svg-nodes-layer')!;
+
+      const simClock = document.getElementById('sim-clock')!;
+      const statusBanner = document.getElementById('status-banner')!;
+      const statusLabel = document.getElementById('status-label')!;
+      const statusText = document.getElementById('status-text')!;
+      const fallbackBox = document.getElementById('fallback-box')!;
+      const fallbackReason = document.getElementById('fallback-reason')!;
+
+      const nodeButtons = Array.from(
+        document.querySelectorAll<HTMLButtonElement>('#node-controls button[data-node]')
+      );
+      const btnPartition = document.getElementById('btn-partition') as HTMLButtonElement;
+      const btnHeal = document.getElementById('btn-heal') as HTMLButtonElement;
+      const btnReset = document.getElementById('btn-reset') as HTMLButtonElement;
+
+      let simApi: RaftSimAPI | null = null;
+      let cluster: ClusterState = createInitialClusterState();
+      let seedCounter = 1;
+      let renderScheduled = false;
+
+      function el<K extends keyof SVGElementTagNameMap>(
+        tag: K,
+        attrs: Record<string, string | number>
+      ): SVGElementTagNameMap[K] {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          node.setAttribute(k, String(v));
+        }
+        return node;
+      }
+
+      function sendCmd(cmd: SimCommand) {
+        if (!simApi) return;
+        const err = simApi.sendCommand(JSON.stringify(cmd));
+        if (err) {
+          console.error('RaftSim command error:', err);
+        }
+      }
+
+      function toggleNode(id: NodeID) {
+        const n = cluster.nodes[id];
+        if (!n) return;
+        sendCmd({ kind: n.up ? 'crash' : 'restart', node: id });
+      }
+
+      function renderCluster() {
+        renderScheduled = false;
+        simClock.textContent = `t = ${cluster.time} ms`;
+
+        const nodes = NODE_IDS.map((id) => cluster.nodes[id]);
+        const crashed = nodes.filter((n) => !n.up);
+        const leader = nodes.find((n) => n.up && n.role === Role.Leader);
+        const isPartitioned = cluster.cuts.length > 0;
+
+        // Status banner
+        const hasFailure = crashed.length > 0 || isPartitioned;
+        statusBanner.classList.toggle('status-banner--failure', hasFailure);
+
+        if (crashed.length >= 3) {
+          statusLabel.textContent = `Quorum Lost (${crashed.length}/5 Nodes Crashed)`;
+          statusText.textContent = 'No majority, so nothing new can be committed.';
+        } else if (isPartitioned) {
+          statusLabel.textContent = 'Network Partitioned (3 / 2)';
+          statusText.textContent =
+            'Majority side {N1, N2, N3} retains quorum; minority side {N4, N5} cannot elect a leader or commit.';
+        } else if (crashed.length > 0) {
+          statusLabel.textContent = `Degraded Quorum (${5 - crashed.length}/5 Running)`;
+          statusText.textContent = leader
+            ? `Node N${leader.id} leads term ${leader.term} (commit ${leader.commit}) with ${5 - crashed.length} nodes up.`
+            : `Waiting for leader election among ${5 - crashed.length} running nodes.`;
+        } else {
+          statusLabel.textContent = leader
+            ? `Healthy Quorum · Leader N${leader.id}`
+            : 'Healthy Quorum · Electing Leader';
+          statusText.textContent = leader
+            ? `Term ${leader.term} · Commit index ${leader.commit} · All 5 nodes connected.`
+            : 'All 5 nodes connected; waiting for initial election.';
+        }
+
+        // Partition divider layer
+        svgPartition.replaceChildren();
+        if (isPartitioned) {
+          svgPartition.appendChild(
+            el('line', {
+              x1: 382,
+              y1: 18,
+              x2: 382,
+              y2: 358,
+              stroke: '#D93A2B',
+              'stroke-width': 2,
+              'stroke-dasharray': '6 5',
+            })
+          );
+          const majLabel = el('text', {
+            x: 180,
+            y: 22,
+            'text-anchor': 'middle',
+            class: 'svg-mono',
+            'font-size': 12,
+            'font-weight': 500,
+            fill: '#141414',
+          });
+          majLabel.textContent = 'MAJORITY (3)';
+          svgPartition.appendChild(majLabel);
+
+          const minLabel = el('text', {
+            x: 518,
+            y: 22,
+            'text-anchor': 'middle',
+            class: 'svg-mono',
+            'font-size': 12,
+            'font-weight': 500,
+            fill: '#D93A2B',
+          });
+          minLabel.textContent = 'MINORITY (2)';
+          svgPartition.appendChild(minLabel);
+        }
+
+        // Links layer
+        svgLinks.replaceChildren();
+        for (const [a, b] of PAIRS) {
+          const p1 = NODE_POS[a];
+          const p2 = NODE_POS[b];
+          const cut = isLinkCut(cluster.cuts, a, b);
+          svgLinks.appendChild(
+            el('line', {
+              x1: p1.x,
+              y1: p1.y,
+              x2: p2.x,
+              y2: p2.y,
+              stroke: cut ? '#D93A2B' : '#141414',
+              'stroke-opacity': cut ? 0.85 : 0.16,
+              'stroke-width': cut ? 1.5 : 1.25,
+              ...(cut ? { 'stroke-dasharray': '4 4' } : {}),
+            })
+          );
+        }
+
+        // Inflight messages layer
+        svgMessages.replaceChildren();
+        const msgs = Object.values(cluster.inflight).slice(0, 12);
+        for (const m of msgs) {
+          const fromPos = NODE_POS[m.from];
+          const toPos = NODE_POS[m.to];
+          if (!fromPos || !toPos) continue;
+          const progress = Math.min(0.85, Math.max(0.15, (cluster.time - m.sendTime) / 40));
+          const mx = fromPos.x + (toPos.x - fromPos.x) * progress;
+          const my = fromPos.y + (toPos.y - fromPos.y) * progress;
+          svgMessages.appendChild(
+            el('circle', {
+              cx: mx,
+              cy: my,
+              r: 4,
+              fill: '#2F55F4',
+            })
+          );
+        }
+
+        // Nodes layer
+        svgNodes.replaceChildren();
+        for (const id of NODE_IDS) {
+          const n = cluster.nodes[id];
+          const pos = NODE_POS[id];
+          const isLeader = n.up && n.role === Role.Leader;
+          const isDown = !n.up;
+
+          const g = el('g', {
+            class: 'node-group',
+            role: 'button',
+            tabindex: 0,
+            'aria-label': `Node N${id}, ${isDown ? 'crashed' : ROLE_LABELS[n.role]}, term ${n.term}, commit ${n.commit}. Activate to ${isDown ? 'restart' : 'crash'}.`,
+          });
+
+          const boxW = 148;
+          const boxH = 86;
+          const bx = pos.x - boxW / 2;
+          const by = pos.y - boxH / 2;
+
+          g.appendChild(
+            el('rect', {
+              x: bx,
+              y: by,
+              width: boxW,
+              height: boxH,
+              fill: '#F4F0E6',
+              stroke: isDown ? '#D93A2B' : isLeader ? '#2F55F4' : '#141414',
+              'stroke-width': isLeader || isDown ? 2 : 1.5,
+              ...(isDown ? { 'stroke-dasharray': '4 3' } : {}),
+              class: 'node-box',
+            })
+          );
+
+          const title = el('text', {
+            x: bx + 12,
+            y: by + 23,
+            class: 'svg-mono',
+            'font-size': 14,
+            'font-weight': 500,
+            fill: isDown ? '#D93A2B' : '#141414',
+          });
+          title.textContent = `N${id}`;
+          g.appendChild(title);
+
+          const status = el('text', {
+            x: bx + boxW - 12,
+            y: by + 23,
+            'text-anchor': 'end',
+            class: 'svg-mono',
+            'font-size': 11,
+            'font-weight': 500,
+            fill: isDown ? '#D93A2B' : isLeader ? '#2F55F4' : '#52504A',
+          });
+          status.textContent = isDown ? 'DOWN' : 'UP';
+          g.appendChild(status);
+
+          const roleText = el('text', {
+            x: bx + 12,
+            y: by + 47,
+            class: 'svg-sans',
+            'font-size': 14,
+            'font-weight': isLeader ? 700 : 600,
+            fill: isDown ? '#D93A2B' : isLeader ? '#2F55F4' : '#141414',
+          });
+          roleText.textContent = isDown ? 'Crashed' : ROLE_LABELS[n.role];
+          g.appendChild(roleText);
+
+          const metrics = el('text', {
+            x: bx + 12,
+            y: by + 70,
+            class: 'svg-mono',
+            'font-size': 11.5,
+            fill: '#52504A',
+          });
+          metrics.textContent = `TERM ${n.term} · CMT ${n.commit}`;
+          g.appendChild(metrics);
+
+          g.addEventListener('click', () => toggleNode(id));
+          g.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              toggleNode(id);
+            }
+          });
+          svgNodes.appendChild(g);
+        }
+
+        // Sync accessible buttons
+        for (const btn of nodeButtons) {
+          const id = Number(btn.dataset.node);
+          const n = cluster.nodes[id];
+          if (!n) continue;
+          btn.disabled = !simApi;
+          btn.textContent = n.up ? `Crash N${id}` : `Restart N${id}`;
+          btn.classList.toggle('btn--danger', !n.up);
+          btn.setAttribute('aria-pressed', String(!n.up));
+        }
+
+        btnPartition.disabled = !simApi || isPartitioned;
+        btnHeal.disabled = !simApi || !isPartitioned;
+        btnReset.disabled = !simApi;
+      }
+
+      function scheduleRender() {
+        if (!renderScheduled) {
+          renderScheduled = true;
+          requestAnimationFrame(renderCluster);
+        }
+      }
+
+      function startSimulation(seed: number) {
+        if (!simApi) return;
+        cluster = createInitialClusterState();
+        renderCluster();
+        simApi.setSpeed(0.5);
+        simApi.start(
+          seed,
+          (evJSON: string) => {
+            try {
+              const ev = JSON.parse(evJSON) as SimEvent;
+              cluster = reduceEvent(cluster, ev);
+              scheduleRender();
+            } catch (err) {
+              console.error('Failed to parse simulator event:', err);
+            }
+          },
+          JSON.stringify({ n: 5, preVote: true, checkQuorum: true })
+        );
+      }
+
+      for (const btn of nodeButtons) {
+        btn.addEventListener('click', () => {
+          toggleNode(Number(btn.dataset.node));
+        });
+      }
+
+      btnPartition.addEventListener('click', () => {
+        sendCmd({ kind: 'partition', groups: [[1, 2, 3], [4, 5]] });
+      });
+
+      btnHeal.addEventListener('click', () => {
+        sendCmd({ kind: 'heal' });
+      });
+
+      btnReset.addEventListener('click', () => {
+        seedCounter += 1;
+        startSimulation(seedCounter);
+      });
+
+      // Render initial 5-node geometry immediately before WASM finishes loading
+      renderCluster();
+
+      loadRaftWasm()
+        .then((api) => {
+          simApi = api;
+          startSimulation(seedCounter);
+        })
+        .catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : 'Unable to load sim.wasm.';
+          statusBanner.classList.add('status-banner--failure');
+          statusLabel.textContent = 'WebAssembly Unavailable';
+          statusText.textContent = msg;
+          fallbackReason.textContent = `(${msg}) `;
+          fallbackBox.hidden = false;
+        });
+    </script>
+  </body>
+</html>

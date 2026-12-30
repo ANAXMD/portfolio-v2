@@ -1,0 +1,303 @@
+---
+import ScopeNote from './ScopeNote.astro';
+---
+
+<section id="forgedb" class="section-band">
+  <article class="forgedb-dossier">
+    <div class="forgedb-dossier__grid">
+      <div class="forgedb-dossier__narrative">
+        <p class="eyebrow forgedb-dossier__eyebrow">01 / Storage Durability &amp; Linearizability · Go</p>
+        <h2 class="forgedb-dossier__title">ForgeDB</h2>
+        <p class="forgedb-dossier__hook">
+          What happens when a Raft node crashes mid-write and the disk loses unsynced bytes?
+        </p>
+        <p class="forgedb-dossier__summary">
+          ForgeDB extends the pure zero-I/O <code>raft/</code> and <code>sim/</code> lineage from
+          <code>raft-lab</code> with a crash-recoverable WAL (<code>wal/</code>) and a linearizable
+          KV state machine (<code>kv/</code>) verified with Porcupine.
+        </p>
+
+        <ul class="forgedb-dossier__points">
+          <li>
+            <strong>Header CRC before length trust:</strong> 13-byte header CRC32C is verified
+            before reading the payload length, preventing a bit flip from causing a bad read.
+          </li>
+          <li>
+            <strong>Torn tails vs. mid-log damage:</strong> <code>wal.Open</code> trims partial or
+            zeroed EOF tails, but refuses to open on mid-log corruption.
+          </li>
+          <li>
+            <strong>Strict persistence ordering:</strong> <code>wal.Save</code> →
+            <code>wal.Sync</code> (and parent-dir <code>fsync</code> in <code>wal.OpenFile</code>)
+            completes before <code>sim/</code> sends messages or applies to <code>kv/</code>.
+          </li>
+        </ul>
+
+        <ScopeNote label="Prototype Scope &amp; Lineage">
+          Shares its core <code>raft/</code> and <code>sim/</code> lineage with <code>raft-lab</code>,
+          adding <code>wal/</code> and <code>kv/</code>. Deliberately an engineering prototype—it
+          excludes a real network transport, server process, log compaction/snapshots, and external
+          client API.
+        </ScopeNote>
+
+        <div class="forgedb-dossier__links">
+          <a
+            href="https://github.com/ANAXMD/ForgeDB"
+            class="editorial-link"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View ForgeDB on GitHub <span aria-hidden="true">↗</span>
+          </a>
+          <a href="#work" class="editorial-link editorial-link--muted">
+            Continue to 02–05 <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="forgedb-dossier__diagrams">
+        <!-- Diagram 1: 13-byte WAL Record Frame -->
+        <figure class="diagram-box">
+          <figcaption class="eyebrow diagram-box__caption">
+            wal/record.go — 13-Byte Checksummed Record Frame &amp; Recovery Decision
+          </figcaption>
+          <svg
+            viewBox="0 0 640 185"
+            class="diagram-svg"
+            role="img"
+            aria-labelledby="wal-frame-title wal-frame-desc"
+          >
+            <title id="wal-frame-title">ForgeDB 13-byte WAL record framing</title>
+            <desc id="wal-frame-desc">
+              Shows the 13-byte header (4-byte length, 1-byte type, 4-byte header CRC32C, 4-byte
+              payload CRC32C) and payload up to 16 MiB, plus torn-tail truncation vs mid-log
+              fail-stop corruption.
+            </desc>
+            <rect x="0" y="0" width="640" height="185" fill="#F4F0E6" />
+
+            <!-- Step badges -->
+            <text x="16" y="18" class="svg-mono" font-size="10" font-weight="500" fill="#2F55F4">
+              STEP 1: VERIFY HEADER CRC32C BEFORE TRUSTING LENGTH
+            </text>
+
+            <!-- Header fields -->
+            <rect x="16" y="28" width="96" height="58" fill="#F4F0E6" stroke="#141414" stroke-width="1.5" />
+            <text x="64" y="52" text-anchor="middle" class="svg-mono" font-size="11.5" font-weight="500" fill="#141414">Length (u32)</text>
+            <text x="64" y="71" text-anchor="middle" class="svg-mono" font-size="10" fill="#52504A">4 bytes</text>
+
+            <rect x="112" y="28" width="74" height="58" fill="#F4F0E6" stroke="#141414" stroke-width="1.5" />
+            <text x="149" y="52" text-anchor="middle" class="svg-mono" font-size="11.5" font-weight="500" fill="#141414">Type</text>
+            <text x="149" y="71" text-anchor="middle" class="svg-mono" font-size="10" fill="#52504A">1 byte</text>
+
+            <rect x="186" y="28" width="132" height="58" fill="#F4F0E6" stroke="#2F55F4" stroke-width="2" />
+            <text x="252" y="52" text-anchor="middle" class="svg-mono" font-size="11.5" font-weight="500" fill="#2F55F4">Header CRC32C</text>
+            <text x="252" y="71" text-anchor="middle" class="svg-mono" font-size="10" fill="#2F55F4">4B · checked first</text>
+
+            <rect x="318" y="28" width="128" height="58" fill="#F4F0E6" stroke="#141414" stroke-width="1.5" />
+            <text x="382" y="52" text-anchor="middle" class="svg-mono" font-size="11.5" font-weight="500" fill="#141414">Payload CRC32C</text>
+            <text x="382" y="71" text-anchor="middle" class="svg-mono" font-size="10" fill="#52504A">4B · Step 2</text>
+
+            <rect x="446" y="28" width="178" height="58" fill="rgba(20,20,20,0.04)" stroke="#141414" stroke-width="1.5" />
+            <text x="535" y="52" text-anchor="middle" class="svg-mono" font-size="11.5" font-weight="500" fill="#141414">Payload (Entries)</text>
+            <text x="535" y="71" text-anchor="middle" class="svg-mono" font-size="10" fill="#52504A">≤ 16 MiB · split &gt;16M</text>
+
+            <!-- Recovery outcome boxes -->
+            <rect x="16" y="108" width="296" height="60" fill="#F4F0E6" stroke="#2F55F4" stroke-width="1.5" />
+            <text x="28" y="130" class="svg-mono" font-size="11" font-weight="500" fill="#2F55F4">TORN TAIL AT EOF → TRUNCATE</text>
+            <text x="28" y="150" class="svg-sans" font-size="11.5" fill="#141414">Partial final record or zero tail trimmed cleanly.</text>
+
+            <rect x="328" y="108" width="296" height="60" fill="#F4F0E6" stroke="#D93A2B" stroke-width="1.5" stroke-dasharray="4 3" />
+            <text x="340" y="130" class="svg-mono" font-size="11" font-weight="500" fill="#D93A2B">MID-LOG CORRUPTION → FAIL-STOP</text>
+            <text x="340" y="150" class="svg-sans" font-size="11.5" fill="#141414">Damage followed by data refuses to open file.</text>
+          </svg>
+        </figure>
+
+        <!-- Diagram 2: Persistence Ordering & Ready/Advance Loop -->
+        <figure class="diagram-box">
+          <figcaption class="eyebrow diagram-box__caption">
+            Persistence Ordering — Persist &amp; Sync Before Send or Apply
+          </figcaption>
+          <svg
+            viewBox="0 0 640 245"
+            class="diagram-svg"
+            role="img"
+            aria-labelledby="forgedb-loop-title forgedb-loop-desc"
+          >
+            <title id="forgedb-loop-title">ForgeDB Ready and Advance persistence ordering</title>
+            <desc id="forgedb-loop-desc">
+              Shows sim/ driving Tick, Step, and Propose into raft/, which emits Ready batches
+              that are saved and synced to wal/ first (step 1), then outbound messages return to
+              sim/ (step 2) and committed entries apply to kv/ (step 3) before Advance.
+            </desc>
+            <defs>
+              <marker id="fg-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#141414" />
+              </marker>
+              <marker id="fg-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2F55F4" />
+              </marker>
+            </defs>
+
+            <rect x="0" y="0" width="640" height="245" fill="#F4F0E6" />
+
+            <!-- sim/ -->
+            <rect x="16" y="20" width="174" height="96" fill="#F4F0E6" stroke="#141414" stroke-width="1.5" />
+            <text x="28" y="42" class="svg-mono" font-size="12.5" font-weight="500" fill="#2F55F4">sim/</text>
+            <text x="64" y="42" class="svg-sans" font-size="12.5" font-weight="600" fill="#141414">Driver &amp; Faults</text>
+            <text x="28" y="64" class="svg-sans" font-size="11.5" fill="#52504A">Seeded RNG · wal.MemFS</text>
+            <text x="28" y="82" class="svg-sans" font-size="11.5" fill="#52504A">Crash loses unsynced bytes</text>
+            <text x="28" y="100" class="svg-mono" font-size="10" fill="#141414">4 invariants checked/event</text>
+
+            <!-- raft/ -->
+            <rect x="252" y="20" width="176" height="96" fill="#F4F0E6" stroke="#2F55F4" stroke-width="2" />
+            <text x="264" y="42" class="svg-mono" font-size="12.5" font-weight="500" fill="#2F55F4">raft/</text>
+            <text x="306" y="42" class="svg-sans" font-size="12.5" font-weight="600" fill="#141414">Zero-I/O Core</text>
+            <text x="264" y="64" class="svg-sans" font-size="11.5" fill="#52504A">PreVote · CheckQuorum</text>
+            <text x="264" y="82" class="svg-sans" font-size="11.5" fill="#52504A">Bounded AppendEntries</text>
+            <text x="264" y="100" class="svg-mono" font-size="10.5" fill="#2F55F4">Ready → Advance</text>
+
+            <!-- wal/ -->
+            <rect x="478" y="20" width="146" height="96" fill="#F4F0E6" stroke="#141414" stroke-width="1.75" />
+            <text x="490" y="42" class="svg-mono" font-size="12.5" font-weight="500" fill="#2F55F4">1. wal/</text>
+            <text x="540" y="42" class="svg-sans" font-size="12.5" font-weight="600" fill="#141414">Persist</text>
+            <text x="490" y="64" class="svg-sans" font-size="11.5" fill="#141414">Save → Sync FIRST</text>
+            <text x="490" y="82" class="svg-sans" font-size="11.5" fill="#52504A">Parent dir fsync</text>
+            <text x="490" y="100" class="svg-mono" font-size="10.5" fill="#52504A">All-or-nothing &gt;16M</text>
+
+            <!-- kv/ -->
+            <rect x="252" y="150" width="372" height="74" fill="#F4F0E6" stroke="#141414" stroke-width="1.5" />
+            <text x="264" y="175" class="svg-mono" font-size="12.5" font-weight="500" fill="#2F55F4">3. kv/</text>
+            <text x="312" y="175" class="svg-sans" font-size="12.5" font-weight="600" fill="#141414">Linearizable State Machine</text>
+            <text x="264" y="198" class="svg-sans" font-size="10.5" fill="#52504A">
+              Apply committed entries · 1 dedup record/client · Porcupine verified
+            </text>
+
+            <!-- Arrows -->
+            <line x1="190" y1="52" x2="244" y2="52" stroke="#141414" stroke-width="1.5" marker-end="url(#fg-arrow)" />
+            <text x="196" y="43" class="svg-mono" font-size="10" fill="#141414">Tick/Step</text>
+
+            <line x1="428" y1="52" x2="470" y2="52" stroke="#2F55F4" stroke-width="1.75" marker-end="url(#fg-arrow-blue)" />
+            <text x="433" y="43" class="svg-mono" font-size="10" fill="#2F55F4">Ready</text>
+
+            <line x1="551" y1="116" x2="551" y2="142" stroke="#141414" stroke-width="1.5" marker-end="url(#fg-arrow)" />
+            <text x="559" y="135" class="svg-mono" font-size="10" fill="#141414">synced</text>
+
+            <line x1="252" y1="88" x2="198" y2="88" stroke="#2F55F4" stroke-width="1.5" marker-end="url(#fg-arrow-blue)" />
+            <text x="196" y="106" class="svg-mono" font-size="10" fill="#2F55F4">2. Send</text>
+
+            <!-- Trace note -->
+            <text x="16" y="175" class="svg-mono" font-size="10.5" fill="#52504A">Offline trace viewer:</text>
+            <text x="16" y="195" class="svg-mono" font-size="10.5" fill="#141414">cmd/trace → web/trace.html</text>
+          </svg>
+        </figure>
+      </div>
+    </div>
+  </article>
+</section>
+
+<style>
+  .forgedb-dossier {
+    border: 1.5px solid var(--ink);
+    background-color: var(--bg);
+    padding: 20px 16px;
+  }
+
+  .forgedb-dossier__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .forgedb-dossier__eyebrow {
+    color: var(--blue);
+  }
+
+  .forgedb-dossier__title {
+    margin-top: 8px;
+    font-size: clamp(1.875rem, 3vw, 2.625rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+
+  .forgedb-dossier__hook {
+    margin-top: 14px;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+
+  .forgedb-dossier__summary {
+    margin-top: 10px;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  .forgedb-dossier__points {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-block: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  .forgedb-dossier__points strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .forgedb-dossier__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    margin-top: 18px;
+  }
+
+  .forgedb-dossier__diagrams {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .diagram-box {
+    border: 1.5px solid var(--ink);
+    padding: 14px;
+    background-color: var(--bg);
+  }
+
+  .diagram-box__caption {
+    margin-bottom: 10px;
+    color: var(--ink);
+  }
+
+  .diagram-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  @media (min-width: 768px) {
+    .forgedb-dossier {
+      padding: 32px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .forgedb-dossier {
+      padding: 40px;
+    }
+
+    .forgedb-dossier__grid {
+      grid-template-columns: minmax(0, 4.2fr) minmax(0, 7.8fr);
+      gap: 36px;
+      align-items: start;
+    }
+  }
+</style>

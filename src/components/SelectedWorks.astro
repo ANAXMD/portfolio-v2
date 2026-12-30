@@ -1,0 +1,737 @@
+---
+import SectionHeader from './SectionHeader.astro';
+import ScopeNote from './ScopeNote.astro';
+---
+
+<section id="work" class="section-band">
+  <SectionHeader
+    eyebrow="02–05 / Supporting Systems"
+    title="Leases, Simulation, Cache Races &amp; Offline Mobile"
+  />
+
+  <div class="works-list">
+    <!-- 02: durable-engine — Wide 2-Lane Crash & Lease Timeline Centerpiece -->
+    <article class="work-row work-row--wide">
+      <div class="work-row__top grid-12">
+        <div class="work-row__index">02</div>
+        <div class="work-row__meta">
+          <h3 class="work-row__title">durable-engine</h3>
+          <ul class="tag-list" aria-label="Technology stack">
+            <li class="tag">Go</li>
+            <li class="tag">PostgreSQL</li>
+            <li class="tag">Event Sourcing</li>
+          </ul>
+          <div class="work-row__links">
+            <a
+              href="https://github.com/ANAXMD/durable-engine"
+              class="editorial-link"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View Repository <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+        <div class="work-row__intro">
+          <p class="work-row__hook">
+            Resuming multi-step Go workflows when workers are killed mid-execution with
+            <code>kill -9</code>.
+          </p>
+          <p class="work-row__summary">
+            An append-only PostgreSQL event ledger (<code>workflow_events</code>,
+            <code>ON CONFLICT DO NOTHING</code>) paired with worker leases lets surviving workers
+            claim orphaned workflows and replay completed steps.
+          </p>
+        </div>
+      </div>
+
+      <figure class="diagram-panel" aria-label="Worker crash and lease recovery diagram">
+        <figcaption class="eyebrow diagram-panel__caption">
+          Crash &amp; Lease Adoption Sequence — Validated by ./scripts/chaos.sh (3 workers · kill -9)
+        </figcaption>
+        <svg
+          viewBox="0 0 960 220"
+          class="diagram-panel__svg"
+          role="img"
+          aria-labelledby="durable-svg-title durable-svg-desc"
+        >
+          <title id="durable-svg-title">durable-engine worker crash and lease recovery timeline</title>
+          <desc id="durable-svg-desc">
+            Three horizontal lanes showing Worker 1 killed with kill -9, PostgreSQL lease expiring
+            and returning ErrLeaseLost, and Worker 2 claiming the workflow, replaying completed
+            events, and re-executing incomplete activities.
+          </desc>
+          <defs>
+            <marker id="de-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#141414" />
+            </marker>
+            <marker id="de-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2F55F4" />
+            </marker>
+          </defs>
+          <rect x="0" y="0" width="960" height="220" fill="#F4F0E6" />
+
+          <!-- Lane labels -->
+          <text x="16" y="44" class="svg-mono" font-size="11.5" font-weight="500" fill="#141414">WORKER 1</text>
+          <text x="16" y="114" class="svg-mono" font-size="11.5" font-weight="500" fill="#52504A">POSTGRES</text>
+          <text x="16" y="184" class="svg-mono" font-size="11.5" font-weight="500" fill="#2F55F4">WORKER 2</text>
+
+          <line x1="112" y1="40" x2="940" y2="40" stroke="#CFC9BA" stroke-width="1" />
+          <line x1="112" y1="110" x2="940" y2="110" stroke="#CFC9BA" stroke-width="1" />
+          <line x1="112" y1="180" x2="940" y2="180" stroke="#CFC9BA" stroke-width="1" />
+
+          <!-- Step 1: Worker 1 runs -> kill -9 -->
+          <rect x="120" y="18" width="150" height="44" fill="#F4F0E6" stroke="#141414" stroke-width="1.5" />
+          <text x="132" y="38" class="svg-sans" font-size="12" font-weight="600" fill="#141414">Runs Step 1</text>
+          <text x="132" y="54" class="svg-mono" font-size="10" fill="#52504A">Writes event seq 1</text>
+
+          <rect x="292" y="18" width="154" height="44" fill="#F4F0E6" stroke="#D93A2B" stroke-width="2" stroke-dasharray="4 3" />
+          <text x="304" y="38" class="svg-mono" font-size="12" font-weight="500" fill="#D93A2B">kill -9 (CRASH)</text>
+          <text x="304" y="54" class="svg-sans" font-size="10.5" fill="#141414">Stops mid-activity</text>
+
+          <!-- Step 2: Postgres lease expiry -->
+          <rect x="466" y="88" width="194" height="44" fill="#F4F0E6" stroke="#141414" stroke-width="1.5" />
+          <text x="478" y="108" class="svg-sans" font-size="12" font-weight="600" fill="#141414">Lease Expires</text>
+          <text x="478" y="124" class="svg-mono" font-size="10" fill="#52504A">ExtendLease → ErrLeaseLost</text>
+
+          <!-- Step 3: Worker 2 claims & replays -->
+          <rect x="520" y="158" width="184" height="44" fill="#F4F0E6" stroke="#2F55F4" stroke-width="1.75" />
+          <text x="532" y="178" class="svg-sans" font-size="12" font-weight="600" fill="#2F55F4">Claims Orphaned Row</text>
+          <text x="532" y="194" class="svg-mono" font-size="10" fill="#52504A">Adopts workflow lease</text>
+
+          <rect x="726" y="158" width="214" height="44" fill="#F4F0E6" stroke="#2F55F4" stroke-width="1.75" />
+          <text x="738" y="178" class="svg-sans" font-size="12" font-weight="600" fill="#141414">Replay &amp; Re-execute</text>
+          <text x="738" y="194" class="svg-mono" font-size="10" fill="#52504A">At-least-once · idempotency key</text>
+
+          <!-- Connectors -->
+          <line x1="270" y1="40" x2="286" y2="40" stroke="#141414" stroke-width="1.5" marker-end="url(#de-arrow)" />
+          <line x1="195" y1="62" x2="195" y2="104" stroke="#141414" stroke-width="1.25" marker-end="url(#de-arrow)" />
+          <line x1="446" y1="40" x2="466" y2="88" stroke="#D93A2B" stroke-width="1.5" stroke-dasharray="3 3" />
+          <line x1="563" y1="132" x2="563" y2="152" stroke="#2F55F4" stroke-width="1.5" marker-end="url(#de-arrow-blue)" />
+          <line x1="704" y1="180" x2="720" y2="180" stroke="#2F55F4" stroke-width="1.5" marker-end="url(#de-arrow-blue)" />
+        </svg>
+      </figure>
+
+      <div class="work-row__footer-grid grid-12">
+        <p class="work-row__evidence work-row__footer-left">
+          <strong>Evidence:</strong> Multi-process chaos harness (<code>./scripts/chaos.sh</code>:
+          3 workers, 20 concurrent workflows, <code>kill -9</code>), in-process crash simulation
+          (<code>cmd/simulation</code>), and <code>go test -v -race ./...</code>.
+        </p>
+        <div class="work-row__footer-right">
+          <ScopeNote label="Documented v1.0 Guarantees &amp; Limitations">
+            At-least-once execution relies on activity idempotency keys. Event writes are not yet
+            fenced on lease ownership (<code>COMPLETED</code> priority ignores stale appends instead
+            of fencing tokens). Retries are in-memory, replay reads full history, workflows take no
+            input, and the HTTP API is unauthenticated.
+          </ScopeNote>
+        </div>
+      </div>
+    </article>
+
+    <!-- 03: raft-lab — Shared Core -> Dual-Target SVG Architecture -->
+    <article class="work-row grid-12">
+      <div class="work-row__index">03</div>
+      <div class="work-row__meta">
+        <h3 class="work-row__title">raft-lab</h3>
+        <ul class="tag-list" aria-label="Technology stack">
+          <li class="tag">Go</li>
+          <li class="tag">WebAssembly</li>
+          <li class="tag">React</li>
+        </ul>
+        <div class="work-row__links">
+          <a
+            href="https://anaxmd.github.io/raft-lab/"
+            class="editorial-link"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Live Demo <span aria-hidden="true">↗</span>
+          </a>
+          <a
+            href="https://github.com/ANAXMD/raft-lab"
+            class="editorial-link editorial-link--muted"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+      <div class="work-row__body">
+        <p class="work-row__hook">
+          One pure Go implementation powers both the native CI fuzz suite and the WebAssembly
+          simulator in the hero above.
+        </p>
+        <p class="work-row__summary">
+          <code>raft.Node</code> has zero clock, disk, or goroutine dependencies (<code>Tick</code>,
+          <code>Step</code>, <code>Propose</code> → <code>Ready</code>). That separation lets the
+          same consensus core run in deterministic test sweeps and compile via
+          <code>cmd/wasm</code> to <code>sim.wasm</code>—sharing its core <code>raft/</code> and
+          <code>sim/</code> lineage with <code>ForgeDB</code>.
+        </p>
+
+        <figure class="diagram-panel" aria-label="raft-lab single-core dual-target architecture">
+          <figcaption class="eyebrow diagram-panel__caption">
+            Single Pure Go Core → Two Execution Targets
+          </figcaption>
+          <svg
+            viewBox="0 0 640 210"
+            class="diagram-panel__svg"
+            role="img"
+            aria-labelledby="raftlab-svg-title raftlab-svg-desc"
+          >
+            <title id="raftlab-svg-title">raft-lab shared Go core and dual targets</title>
+            <desc id="raftlab-svg-desc">
+              Top box shows the shared pure Go core (raft.Node and sim/ virtual clock) branching to
+              Target A native verification (go test, fuzzing, mutation M1-M4, Porcupine) and
+              Target B browser WASM (cmd/wasm to React visualizer with session replay).
+            </desc>
+            <defs>
+              <marker id="rl-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#141414" />
+              </marker>
+              <marker id="rl-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2F55F4" />
+              </marker>
+            </defs>
+            <rect x="0" y="0" width="640" height="210" fill="#F4F0E6" />
+
+            <!-- Shared Core -->
+            <rect x="16" y="14" width="608" height="62" fill="#F4F0E6" stroke="#141414" stroke-width="1.75" />
+            <text x="32" y="37" class="svg-mono" font-size="11.5" font-weight="500" fill="#2F55F4">
+              SHARED PURE GO CORE (LINEAGE SHARED WITH FORGEDB)
+            </text>
+            <text x="32" y="59" class="svg-sans" font-size="13" font-weight="600" fill="#141414">
+              raft.Node (PreVote · CheckQuorum · Figure 8) + sim/ (virtual clock · single seeded RNG)
+            </text>
+
+            <!-- Branch lines -->
+            <line x1="168" y1="76" x2="168" y2="104" stroke="#141414" stroke-width="1.5" marker-end="url(#rl-arrow)" />
+            <line x1="472" y1="76" x2="472" y2="104" stroke="#2F55F4" stroke-width="1.75" marker-end="url(#rl-arrow-blue)" />
+
+            <!-- Target A -->
+            <rect x="16" y="110" width="296" height="84" fill="#F4F0E6" stroke="#141414" stroke-width="1.5" />
+            <text x="30" y="132" class="svg-mono" font-size="11" font-weight="500" fill="#52504A">TARGET A · NATIVE GO CLI / CI</text>
+            <text x="30" y="153" class="svg-sans" font-size="13" font-weight="600" fill="#141414">Fuzzing, Mutation &amp; Porcupine</text>
+            <text x="30" y="174" class="svg-sans" font-size="11.5" fill="#52504A">scripts/mutation.py (M1–M4) · safety invariants</text>
+
+            <!-- Target B -->
+            <rect x="328" y="110" width="296" height="84" fill="#F4F0E6" stroke="#2F55F4" stroke-width="1.75" />
+            <text x="342" y="132" class="svg-mono" font-size="11" font-weight="500" fill="#2F55F4">TARGET B · BROWSER WEBASSEMBLY</text>
+            <text x="342" y="153" class="svg-sans" font-size="13" font-weight="600" fill="#141414">cmd/wasm → React Visualizer</text>
+            <text x="342" y="174" class="svg-sans" font-size="11.5" fill="#52504A">Virtual-time command log · bit-for-bit replay</text>
+          </svg>
+        </figure>
+      </div>
+    </article>
+
+    <!-- 04: student-directory — Reversed Diagram-Left / Narrative-Right Layout -->
+    <article class="work-row grid-12 work-row--reversed">
+      <div class="work-row__index">04</div>
+
+      <div class="work-row__diagram-col">
+        <figure class="diagram-panel" aria-label="Stale-cache race prevented by Redis generation counter">
+          <figcaption class="eyebrow diagram-panel__caption">
+            Why Deleting Keys Races — Generation Counter v41 → v42 (Time →)
+          </figcaption>
+          <svg
+            viewBox="0 0 640 250"
+            class="diagram-panel__svg"
+            role="img"
+            aria-labelledby="sd-race-title sd-race-desc"
+          >
+            <title id="sd-race-title">student-directory Redis generation counter race prevention</title>
+            <desc id="sd-race-desc">
+              Shows a slow reader reading old rows at generation v41, an admin writer committing to
+              Postgres and calling Redis INCR students:gen to bump v41 to v42, the slow reader
+              harmlessly storing stale rows under retired key v41, and the next reader reading v42.
+            </desc>
+            <defs>
+              <marker id="sd-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#141414" />
+              </marker>
+              <marker id="sd-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2F55F4" />
+              </marker>
+            </defs>
+            <rect x="0" y="0" width="640" height="250" fill="#F4F0E6" />
+
+            <!-- Lane labels -->
+            <text x="14" y="48" class="svg-mono" font-size="11" font-weight="500" fill="#52504A">SLOW</text>
+            <text x="14" y="63" class="svg-mono" font-size="11" font-weight="500" fill="#52504A">READER</text>
+
+            <text x="14" y="128" class="svg-mono" font-size="11" font-weight="500" fill="#2F55F4">ADMIN</text>
+            <text x="14" y="143" class="svg-mono" font-size="11" font-weight="500" fill="#2F55F4">WRITER</text>
+
+            <text x="14" y="206" class="svg-mono" font-size="11" font-weight="500" fill="#141414">NEXT</text>
+            <text x="14" y="221" class="svg-mono" font-size="11" font-weight="500" fill="#141414">READER</text>
+
+            <!-- Slow reader start -->
+            <rect x="86" y="24" width="166" height="50" fill="#F4F0E6" stroke="#141414" stroke-width="1.5" />
+            <text x="98" y="45" class="svg-sans" font-size="11.5" font-weight="600" fill="#141414">1. Reads gen = v41</text>
+            <text x="98" y="62" class="svg-mono" font-size="10" fill="#52504A">Fetches old rows (PG)</text>
+
+            <!-- Writer commits & INCR -->
+            <rect x="218" y="104" width="218" height="52" fill="#F4F0E6" stroke="#2F55F4" stroke-width="2" />
+            <text x="230" y="125" class="svg-sans" font-size="11.5" font-weight="600" fill="#2F55F4">2. Postgres Commit + INCR</text>
+            <text x="230" y="143" class="svg-mono" font-size="10.5" fill="#141414">students:gen v41 → v42</text>
+
+            <!-- Slow reader writes to retired v41 -->
+            <rect x="448" y="24" width="176" height="50" fill="#F4F0E6" stroke="#D93A2B" stroke-width="1.5" stroke-dasharray="4 3" />
+            <text x="460" y="45" class="svg-sans" font-size="11.5" font-weight="600" fill="#D93A2B">3. Writes stale v41</text>
+            <text x="460" y="62" class="svg-mono" font-size="10" fill="#52504A">Retired · never read</text>
+
+            <!-- Next reader reads v42 -->
+            <rect x="448" y="182" width="176" height="50" fill="#F4F0E6" stroke="#2F55F4" stroke-width="1.75" />
+            <text x="460" y="203" class="svg-sans" font-size="11.5" font-weight="600" fill="#141414">4. Reads gen = v42</text>
+            <text x="460" y="220" class="svg-mono" font-size="10" fill="#2F55F4">MISS → fresh PG read</text>
+
+            <!-- Arrows -->
+            <line x1="252" y1="49" x2="440" y2="49" stroke="#141414" stroke-width="1.25" stroke-dasharray="4 3" marker-end="url(#sd-arrow)" />
+            <line x1="436" y1="130" x2="490" y2="176" stroke="#2F55F4" stroke-width="1.5" marker-end="url(#sd-arrow-blue)" />
+          </svg>
+        </figure>
+      </div>
+
+      <div class="work-row__narrative-col">
+        <h3 class="work-row__title">student-directory</h3>
+        <ul class="tag-list" aria-label="Technology stack">
+          <li class="tag">Go</li>
+          <li class="tag">PostgreSQL</li>
+          <li class="tag">Redis</li>
+          <li class="tag">Next.js</li>
+          <li class="tag">Docker</li>
+        </ul>
+        <p class="work-row__hook">
+          Why deleting Redis keys on write still serves stale data—and how a generation counter
+          eliminates the race.
+        </p>
+        <p class="work-row__summary">
+          A Go <code>net/http</code> REST API with PostgreSQL (<code>REPEATABLE READ</code>
+          <code>readOnlySnapshot</code> so paged rows and totals agree), Redis cache-aside, JWT
+          roles (<code>admin</code> / <code>viewer</code>), and a Next.js UI.
+        </p>
+        <p class="work-row__evidence">
+          <strong>Verified by test:</strong> <code>TestSlowReaderCannotLeaveAStaleEntryBehind</code>
+          reproduces the exact interleaving above, alongside live Postgres/Redis CI tests and clean
+          DB fallthrough if Redis is down.
+        </p>
+        <ScopeNote label="Cache &amp; Auth Assumptions">
+          Assumes <code>students:gen</code> is not evicted on its own (default Redis without
+          <code>maxmemory</code>). If Redis cannot be read, <code>cacheKey</code> falls back to
+          <code>"0"</code> while writes also fail. Role changes apply on 24h JWT expiry or re-login.
+        </ScopeNote>
+        <div class="work-row__links">
+          <a
+            href="https://github.com/ANAXMD/student-directory"
+            class="editorial-link"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View Repository <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+    </article>
+
+    <!-- 05: Amharic-Reader — Android Reading Product Showcase -->
+    <article class="work-row work-row--android">
+      <div class="work-row__top grid-12">
+        <div class="work-row__index">05</div>
+        <div class="work-row__meta">
+          <h3 class="work-row__title">
+            Amharic-Reader
+            <span class="work-row__subtitle">Birhane Medihaft · Android</span>
+          </h3>
+          <ul class="tag-list" aria-label="Technology stack">
+            <li class="tag">Kotlin</li>
+            <li class="tag">Jetpack Compose</li>
+            <li class="tag">Room</li>
+            <li class="tag">Firebase Firestore</li>
+          </ul>
+          <div class="work-row__links">
+            <a
+              href="https://github.com/ANAXMD/Amharic-Reader"
+              class="editorial-link"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View Repository <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+        <div class="work-row__intro">
+          <p class="work-row__hook">
+            An offline-first Amharic literature reader built with Kotlin, Jetpack Compose, and
+            Ge'ez-optimized typography.
+          </p>
+          <p class="work-row__summary">
+            <code>MainViewModel.rebuildLibrary()</code> layers bundled <code>SampleBooks</code>,
+            live Firestore <code>Books</code> streams, and local Room v5 storage
+            (<code>AppDatabase</code>) so downloaded books open immediately with zero network.
+          </p>
+        </div>
+      </div>
+
+      <div class="android-product grid-12">
+        <figure class="android-product__device">
+          <figcaption class="eyebrow android-product__label">
+            Reconstructed UI Preview — from ReadingScreen.kt &amp; SampleBooks
+          </figcaption>
+          <div class="device-shell">
+            <div class="device-shell__status">
+              <span>ReadingScreen</span>
+              <span>AM / EN</span>
+            </div>
+            <div class="device-shell__header">
+              <span class="device-shell__back">← Library</span>
+              <span class="device-shell__font">Abyssinica SIL</span>
+            </div>
+            <h4 class="device-shell__book" lang="am">ብርሃነ መጻሕፍት</h4>
+            <p class="device-shell__author">Amharic Literature · Offline Room Cache</p>
+            <div class="device-shell__page" lang="am">
+              <p>
+                የአማርኛ ሥነ ጽሑፍን በቀላሉ ለማንበብ፣ ገጾችን ለማስቀመጥ እና ከመስመር ውጭ ለማንበብ የተዘጋጀ የአንድሮይድ መተግበሪያ።
+              </p>
+            </div>
+            <div class="device-shell__toolbar">
+              <span>Aa Text Size</span>
+              <span>Light / Dark / System</span>
+            </div>
+            <div class="device-shell__entities">
+              <span>Persisted in Room v5:</span>
+              <code>BookmarkEntity</code> · <code>NoteEntity</code> · <code>HistoryEntity</code> ·
+              <code>ReadingProgressEntity</code>
+            </div>
+          </div>
+        </figure>
+
+        <div class="android-product__architecture">
+          <div class="merge-panel">
+            <p class="eyebrow">Offline-First Data Precedence (MainViewModel)</p>
+            <ol class="merge-panel__list">
+              <li>
+                <span class="merge-panel__step">01</span>
+                <div>
+                  <strong>SampleBooks (Bundled Baseline)</strong>
+                  <span>Populates the library on first launch even without connectivity.</span>
+                </div>
+              </li>
+              <li>
+                <span class="merge-panel__step">02</span>
+                <div>
+                  <strong>FirebaseRepository (Firestore Stream)</strong>
+                  <span>Enriches titles and adds cloud discovery books from <code>Books</code>.</span>
+                </div>
+              </li>
+              <li>
+                <span class="merge-panel__step merge-panel__step--blue">03</span>
+                <div>
+                  <strong>AppDatabase (Room v5 Local Precedence)</strong>
+                  <span>Downloaded <code>Book</code> rows override baseline &amp; cloud offline.</span>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <ScopeNote label="Visual &amp; Persistence Boundaries">
+            No app screenshots exist in the repository; the phone screen is reconstructed from
+            <code>ReadingScreen.kt</code> and <code>SampleBooks</code>. Room persists books,
+            history, bookmarks, reading progress, and notes, whereas reading-screen text size and
+            theme are local Compose state (<code>remember</code>). Cloud catalog sync requires
+            <code>app/google-services.json</code>.
+          </ScopeNote>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<style>
+  .works-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .work-row {
+    padding-block: 28px;
+    border-top: 1px solid var(--border);
+  }
+
+  .work-row:last-child {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .work-row--wide,
+  .work-row--android {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .work-row__index {
+    grid-column: 1 / -1;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+  }
+
+  .work-row__meta {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .work-row__title {
+    font-size: clamp(1.375rem, 2vw, 1.75rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .work-row__subtitle {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--ink-muted);
+  }
+
+  .work-row__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+  }
+
+  .work-row__intro,
+  .work-row__body,
+  .work-row__diagram-col,
+  .work-row__narrative-col,
+  .work-row__footer-right {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .work-row__footer-left {
+    grid-column: 1 / -1;
+    display: block;
+  }
+
+  .work-row__hook {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--ink);
+    max-width: 62ch;
+  }
+
+  .work-row__summary,
+  .work-row__evidence {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--ink-muted);
+    max-width: 66ch;
+  }
+
+  .work-row__evidence strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .diagram-panel {
+    border: 1.5px solid var(--ink);
+    padding: 12px;
+    background-color: var(--bg);
+  }
+
+  .diagram-panel__caption {
+    margin-bottom: 10px;
+    color: var(--ink);
+  }
+
+  .diagram-panel__svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* 05: Android Product Showcase */
+  .android-product__device,
+  .android-product__architecture {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .android-product__device {
+    border: 1px solid var(--border);
+    padding: 12px;
+    background-color: rgba(20, 20, 20, 0.025);
+  }
+
+  .android-product__label {
+    color: var(--ink);
+  }
+
+  .device-shell {
+    border: 2px solid var(--ink);
+    background-color: var(--bg);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .device-shell__status,
+  .device-shell__header {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+  }
+
+  .device-shell__status {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .device-shell__font {
+    color: var(--blue);
+  }
+
+  .device-shell__book {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .device-shell__author {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+  }
+
+  .device-shell__page {
+    padding: 14px;
+    border: 1px solid var(--border);
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--ink);
+  }
+
+  .device-shell__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--blue);
+  }
+
+  .device-shell__entities {
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  .merge-panel {
+    border: 1px solid var(--border);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .merge-panel__list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .merge-panel__list li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  .merge-panel__list strong {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .merge-panel__step {
+    flex-shrink: 0;
+    padding: 2px 6px;
+    border: 1px solid var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--ink);
+  }
+
+  .merge-panel__step--blue {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  @media (min-width: 1024px) {
+    .work-row {
+      padding-block: 44px;
+    }
+
+    .work-row__index {
+      grid-column: 1 / span 1;
+      padding-top: 4px;
+    }
+
+    .work-row__meta {
+      grid-column: 2 / span 4;
+    }
+
+    .work-row__intro,
+    .work-row__body {
+      grid-column: 6 / span 7;
+    }
+
+    .work-row__footer-left {
+      grid-column: 1 / span 5;
+    }
+
+    .work-row__footer-right {
+      grid-column: 6 / span 7;
+    }
+
+    /* 04 Reversed: Diagram Left, Narrative Right */
+    .work-row--reversed .work-row__diagram-col {
+      grid-column: 2 / span 7;
+    }
+
+    .work-row--reversed .work-row__narrative-col {
+      grid-column: 9 / span 4;
+    }
+
+    /* 05 Android Showcase: Device Left, Merge + Scope Right */
+    .android-product__device {
+      grid-column: 1 / span 5;
+    }
+
+    .android-product__architecture {
+      grid-column: 6 / span 7;
+    }
+  }
+</style>

@@ -1,0 +1,115 @@
+---
+---
+
+<footer id="contact" class="section-band footer">
+  <div class="grid-12">
+    <div class="footer__contact">
+      <p class="eyebrow">Contact</p>
+      <h2 class="section-heading footer__heading">Get in touch</h2>
+      <p class="footer__copy">
+        Open to engineering conversations around distributed systems, backend infrastructure, and
+        Android development. Source code and issue trackers are on GitHub.
+      </p>
+      <div class="footer__links">
+        <a
+          href="https://github.com/ANAXMD"
+          class="editorial-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub (@ANAXMD) <span aria-hidden="true">↗</span>
+        </a>
+        <a href="#top" class="editorial-link editorial-link--muted">
+          Back to top <span aria-hidden="true">↑</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="footer__colophon">
+      <p class="eyebrow">Colophon</p>
+      <dl class="footer__meta">
+        <div>
+          <dt>Hero Simulator</dt>
+          <dd><code>ANAXMD/raft-lab</code> Go simulator compiled to <code>sim.wasm</code></dd>
+        </div>
+        <div>
+          <dt>Stack</dt>
+          <dd>Astro · TypeScript · Plain CSS · Self-hosted Inter &amp; IBM Plex Mono</dd>
+        </div>
+        <div>
+          <dt>Copyright</dt>
+          <dd>© 2026 ANAXMD</dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    padding-bottom: 48px;
+  }
+
+  .footer__contact,
+  .footer__colophon {
+    grid-column: 1 / -1;
+  }
+
+  .footer__heading {
+    margin-top: 8px;
+  }
+
+  .footer__copy {
+    margin-top: 12px;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--ink-muted);
+    max-width: 56ch;
+  }
+
+  .footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    margin-top: 20px;
+  }
+
+  .footer__colophon {
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .footer__meta {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .footer__meta dt {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+  }
+
+  .footer__meta dd {
+    font-size: 0.875rem;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+
+  @media (min-width: 1024px) {
+    .footer__contact {
+      grid-column: 1 / span 7;
+    }
+
+    .footer__colophon {
+      grid-column: 8 / span 5;
+      padding-top: 0;
+      padding-left: 32px;
+      border-top: none;
+      border-left: 1px solid var(--border);
+    }
+  }
+</style>

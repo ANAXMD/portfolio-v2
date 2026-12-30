@@ -1,0 +1,86 @@
+---
+---
+
+<header class="topbar topbar--nav">
+  <a href="#top" class="topbar__brand topbar__brand-link">ANAXMD</a>
+  <nav class="topbar__nav" aria-label="Primary navigation">
+    <a href="#forgedb" class="topbar__nav-link topbar__nav-link--desktop">ForgeDB</a>
+    <a href="#work" class="topbar__nav-link">Works</a>
+    <a href="#about" class="topbar__nav-link">About</a>
+    <a href="#contact" class="topbar__nav-link">Contact</a>
+    <a
+      href="https://github.com/ANAXMD"
+      class="topbar__nav-link topbar__nav-link--external"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      GitHub <span aria-hidden="true">↗</span>
+    </a>
+  </nav>
+</header>
+
+<style>
+  .topbar--nav {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background-color: var(--bg);
+    padding-top: 6px;
+  }
+
+  .topbar__brand-link {
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+
+  .topbar__brand-link:hover {
+    color: var(--blue);
+  }
+
+  .topbar__nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .topbar__nav-link {
+    color: var(--ink-muted);
+    text-decoration: none;
+    white-space: nowrap;
+    padding-block: 6px;
+    transition: color var(--transition);
+  }
+
+  .topbar__nav-link:hover {
+    color: var(--ink);
+  }
+
+  .topbar__nav-link--desktop {
+    display: none;
+  }
+
+  .topbar__nav-link--external {
+    color: var(--blue);
+  }
+
+  .topbar__nav-link--external:hover {
+    color: var(--blue-hover);
+  }
+
+  @media (min-width: 400px) {
+    .topbar__nav {
+      gap: 16px;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .topbar__nav {
+      gap: 24px;
+    }
+
+    .topbar__nav-link--desktop {
+      display: inline-block;
+    }
+  }
+</style>
