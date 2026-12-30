@@ -103,7 +103,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <div class="cluster-canvas">
             <svg
               id="cluster-svg"
-              viewBox="0 0 640 375"
+              viewBox="0 0 600 365"
               class="cluster-svg"
               role="img"
               aria-labelledby="cluster-svg-title cluster-svg-desc"
@@ -187,11 +187,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       } from '../lib/raftSim';
 
       const NODE_POS: Record<NodeID, { x: number; y: number }> = {
-        1: { x: 108, y: 82 },
-        2: { x: 248, y: 192 },
-        3: { x: 108, y: 302 },
-        4: { x: 518, y: 116 },
-        5: { x: 518, y: 268 },
+        1: { x: 102, y: 74 },
+        2: { x: 238, y: 182 },
+        3: { x: 102, y: 290 },
+        4: { x: 492, y: 112 },
+        5: { x: 492, y: 254 },
       };
 
       const PAIRS: [NodeID, NodeID][] = [];
@@ -280,8 +280,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         svgNodes.replaceChildren();
         for (const id of NODE_IDS) {
           const pos = NODE_POS[id];
-          const boxW = 148;
-          const boxH = 86;
+          const boxW = 166;
+          const boxH = 92;
           const bx = pos.x - boxW / 2;
           const by = pos.y - boxH / 2;
 
@@ -317,35 +317,31 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
           const title = el('text', {
             x: bx + 12,
-            y: by + 23,
-            class: 'svg-mono',
-            'font-size': 14,
+            y: by + 26,
+            class: 'svg-mono node-title',
             'font-weight': 500,
           });
           title.textContent = `N${id}`;
 
           const status = el('text', {
             x: bx + boxW - 12,
-            y: by + 23,
+            y: by + 26,
             'text-anchor': 'end',
-            class: 'svg-mono',
-            'font-size': 11,
+            class: 'svg-mono node-status',
             'font-weight': 500,
           });
 
           const role = el('text', {
             x: bx + 12,
-            y: by + 47,
-            class: 'svg-sans',
-            'font-size': 14,
+            y: by + 53,
+            class: 'svg-sans node-role',
             'font-weight': 600,
           });
 
           const metrics = el('text', {
             x: bx + 12,
-            y: by + 70,
-            class: 'svg-mono',
-            'font-size': 11.5,
+            y: by + 77,
+            class: 'svg-mono node-metrics',
             fill: '#52504A',
           });
 
@@ -403,21 +399,21 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         if (isPartitioned) {
           svgPartition.appendChild(
             el('line', {
-              x1: 382,
+              x1: 364,
               y1: 18,
-              x2: 382,
-              y2: 358,
+              x2: 364,
+              y2: 348,
               stroke: '#D93A2B',
               'stroke-width': 2,
               'stroke-dasharray': '6 5',
             })
           );
           const majLabel = el('text', {
-            x: 180,
-            y: 22,
+            x: 170,
+            y: 20,
             'text-anchor': 'middle',
             class: 'svg-mono',
-            'font-size': 12,
+            'font-size': 13,
             'font-weight': 500,
             fill: '#141414',
           });
@@ -425,11 +421,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           svgPartition.appendChild(majLabel);
 
           const minLabel = el('text', {
-            x: 518,
-            y: 22,
+            x: 492,
+            y: 20,
             'text-anchor': 'middle',
             class: 'svg-mono',
-            'font-size': 12,
+            'font-size': 13,
             'font-weight': 500,
             fill: '#D93A2B',
           });

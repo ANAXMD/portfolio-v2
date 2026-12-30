@@ -343,14 +343,26 @@ import ScopeNote from './ScopeNote.astro';
       </div>
 
       <div class="work-row__narrative-col">
-        <h3 class="work-row__title">student-directory</h3>
-        <ul class="tag-list" aria-label="Technology stack">
-          <li class="tag">Go</li>
-          <li class="tag">PostgreSQL</li>
-          <li class="tag">Redis</li>
-          <li class="tag">Next.js</li>
-          <li class="tag">Docker</li>
-        </ul>
+        <div class="work-row__meta-inline">
+          <h3 class="work-row__title">student-directory</h3>
+          <ul class="tag-list" aria-label="Technology stack">
+            <li class="tag">Go</li>
+            <li class="tag">PostgreSQL</li>
+            <li class="tag">Redis</li>
+            <li class="tag">Next.js</li>
+            <li class="tag">Docker</li>
+          </ul>
+          <div class="work-row__links">
+            <a
+              href="https://github.com/ANAXMD/student-directory"
+              class="editorial-link"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View Repository <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
         <p class="work-row__hook">
           Why deleting Redis keys on write still serves stale data—and how a generation counter
           prevents it.
@@ -371,16 +383,6 @@ import ScopeNote from './ScopeNote.astro';
           <code>maxmemory</code>). If Redis cannot be read, <code>cacheKey</code> falls back to
           <code>"0"</code> while writes also fail. Role changes apply on 24h JWT expiry or re-login.
         </ScopeNote>
-        <div class="work-row__links">
-          <a
-            href="https://github.com/ANAXMD/student-directory"
-            class="editorial-link"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            View Repository <span aria-hidden="true">↗</span>
-          </a>
-        </div>
       </div>
     </article>
 
@@ -526,11 +528,12 @@ import ScopeNote from './ScopeNote.astro';
     color: var(--ink-muted);
   }
 
-  .work-row__meta {
+  .work-row__meta,
+  .work-row__meta-inline {
     grid-column: 1 / -1;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
 
   .work-row__title {
@@ -564,6 +567,7 @@ import ScopeNote from './ScopeNote.astro';
     display: flex;
     flex-direction: column;
     gap: 14px;
+    align-items: flex-start;
   }
 
   .work-row__footer-left {

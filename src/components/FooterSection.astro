@@ -8,7 +8,7 @@
       <h2 class="section-heading footer__heading">Get in touch</h2>
       <p class="footer__copy">
         Software Engineering — distributed systems, backend engineering, and Android development.
-        Source code and issue trackers are on GitHub.
+        Source code is hosted on GitHub.
       </p>
       <div class="footer__links">
         <a
@@ -24,24 +24,6 @@
         </a>
       </div>
     </div>
-
-    <div class="footer__colophon">
-      <p class="eyebrow">Colophon</p>
-      <dl class="footer__meta">
-        <div>
-          <dt>Author</dt>
-          <dd>Ana Mohammed (ANAXMD)</dd>
-        </div>
-        <div>
-          <dt>Hero Simulator</dt>
-          <dd><code>ANAXMD/raft-lab</code> Go simulator compiled to <code>sim.wasm</code></dd>
-        </div>
-        <div>
-          <dt>Stack</dt>
-          <dd>Astro · TypeScript · Plain CSS · Self-hosted Inter &amp; IBM Plex Mono</dd>
-        </div>
-      </dl>
-    </div>
   </div>
 </footer>
 
@@ -50,8 +32,7 @@
     padding-bottom: 48px;
   }
 
-  .footer__contact,
-  .footer__colophon {
+  .footer__contact {
     grid-column: 1 / -1;
   }
 
@@ -74,42 +55,9 @@
     margin-top: 20px;
   }
 
-  .footer__colophon {
-    padding-top: 20px;
-    border-top: 1px solid var(--border);
-  }
-
-  .footer__meta {
-    display: grid;
-    gap: 10px;
-    margin-top: 12px;
-  }
-
-  .footer__meta dt {
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--ink-muted);
-  }
-
-  .footer__meta dd {
-    font-size: 0.875rem;
-    color: var(--ink);
-    margin-top: 2px;
-  }
-
   @media (min-width: 1024px) {
     .footer__contact {
-      grid-column: 1 / span 7;
-    }
-
-    .footer__colophon {
-      grid-column: 8 / span 5;
-      padding-top: 0;
-      padding-left: 32px;
-      border-top: none;
-      border-left: 1px solid var(--border);
+      grid-column: 1 / span 8;
     }
   }
 </style>
