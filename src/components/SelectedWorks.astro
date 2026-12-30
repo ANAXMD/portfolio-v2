@@ -34,13 +34,12 @@ import ScopeNote from './ScopeNote.astro';
         </div>
         <div class="work-row__intro">
           <p class="work-row__hook">
-            Resuming multi-step Go workflows when workers are killed mid-execution with
-            <code>kill -9</code>.
+            Resuming multi-step Go workflows when workers are killed mid-step with <code>kill -9</code>.
           </p>
           <p class="work-row__summary">
-            An append-only PostgreSQL event ledger (<code>workflow_events</code>,
-            <code>ON CONFLICT DO NOTHING</code>) paired with worker leases lets surviving workers
-            claim orphaned workflows and replay completed steps.
+            Demonstrates lease-based crash recovery using an append-only PostgreSQL ledger
+            (<code>workflow_events</code>, <code>ON CONFLICT DO NOTHING</code>) so surviving
+            workers claim orphaned workflows and replay completed steps.
           </p>
         </div>
       </div>
@@ -51,7 +50,7 @@ import ScopeNote from './ScopeNote.astro';
         </figcaption>
         <svg
           viewBox="0 0 960 220"
-          class="diagram-panel__svg"
+          class="diagram-panel__svg desktop-diagram"
           role="img"
           aria-labelledby="durable-svg-title durable-svg-desc"
         >
@@ -110,6 +109,24 @@ import ScopeNote from './ScopeNote.astro';
           <line x1="563" y1="132" x2="563" y2="152" stroke="#2F55F4" stroke-width="1.5" marker-end="url(#de-arrow-blue)" />
           <line x1="704" y1="180" x2="720" y2="180" stroke="#2F55F4" stroke-width="1.5" marker-end="url(#de-arrow-blue)" />
         </svg>
+        <div class="mobile-diagram" aria-label="Worker crash and lease recovery steps">
+          <div class="m-step">
+            <strong>t0 · Worker 1 Runs Step 1</strong>
+            <span>Appends event <code>seq 1</code> to PostgreSQL.</span>
+          </div>
+          <div class="m-step m-step--red">
+            <strong>t1 · Worker 1 Killed (<code>kill -9</code>)</strong>
+            <span>Process stops mid-activity.</span>
+          </div>
+          <div class="m-step">
+            <strong>t2 · Lease Expires in Postgres</strong>
+            <span>Stale worker receives <code>ErrLeaseLost</code> if 0 rows match.</span>
+          </div>
+          <div class="m-step m-step--blue">
+            <strong>t3 · Worker 2 Adopts &amp; Replays</strong>
+            <span>Claims orphaned row, replays ledger, re-executes incomplete steps via idempotency keys.</span>
+          </div>
+        </div>
       </figure>
 
       <div class="work-row__footer-grid grid-12">
@@ -160,15 +177,14 @@ import ScopeNote from './ScopeNote.astro';
       </div>
       <div class="work-row__body">
         <p class="work-row__hook">
-          One pure Go implementation powers both the native CI fuzz suite and the WebAssembly
-          simulator in the hero above.
+          One pure Go core powers both CI fault sweeps and the WebAssembly simulator in the hero.
         </p>
         <p class="work-row__summary">
-          <code>raft.Node</code> has zero clock, disk, or goroutine dependencies (<code>Tick</code>,
-          <code>Step</code>, <code>Propose</code> → <code>Ready</code>). That separation lets the
-          same consensus core run in deterministic test sweeps and compile via
-          <code>cmd/wasm</code> to <code>sim.wasm</code>—sharing its core <code>raft/</code> and
-          <code>sim/</code> lineage with <code>ForgeDB</code>.
+          Demonstrates deterministic simulation: keeping <code>raft.Node</code> free of clocks,
+          disks, and goroutines (<code>Tick</code>, <code>Step</code>, <code>Propose</code> →
+          <code>Ready</code>) lets the same code run fuzz/mutation tests and compile to
+          <code>sim.wasm</code> (sharing <code>raft/</code> and <code>sim/</code> lineage with
+          <code>ForgeDB</code>).
         </p>
 
         <figure class="diagram-panel" aria-label="raft-lab single-core dual-target architecture">
@@ -177,7 +193,7 @@ import ScopeNote from './ScopeNote.astro';
           </figcaption>
           <svg
             viewBox="0 0 640 210"
-            class="diagram-panel__svg"
+            class="diagram-panel__svg desktop-diagram"
             role="img"
             aria-labelledby="raftlab-svg-title raftlab-svg-desc"
           >
@@ -222,6 +238,20 @@ import ScopeNote from './ScopeNote.astro';
             <text x="342" y="153" class="svg-sans" font-size="13" font-weight="600" fill="#141414">cmd/wasm → React Visualizer</text>
             <text x="342" y="174" class="svg-sans" font-size="11.5" fill="#52504A">Virtual-time command log · bit-for-bit replay</text>
           </svg>
+          <div class="mobile-diagram" aria-label="raft-lab shared core and targets">
+            <div class="m-step">
+              <strong>Shared Pure Go Core (Lineage with ForgeDB)</strong>
+              <span><code>raft.Node</code> (PreVote, CheckQuorum, Figure 8) + <code>sim/</code> virtual clock.</span>
+            </div>
+            <div class="m-step">
+              <strong>Target A · Native Go CLI / CI</strong>
+              <span>Fuzzing, <code>scripts/mutation.py</code> (M1–M4), Porcupine linearizability.</span>
+            </div>
+            <div class="m-step m-step--blue">
+              <strong>Target B · Browser WebAssembly</strong>
+              <span><code>cmd/wasm</code> → React visualizer with virtual-time session replay.</span>
+            </div>
+          </div>
         </figure>
       </div>
     </article>
@@ -237,7 +267,7 @@ import ScopeNote from './ScopeNote.astro';
           </figcaption>
           <svg
             viewBox="0 0 640 250"
-            class="diagram-panel__svg"
+            class="diagram-panel__svg desktop-diagram"
             role="img"
             aria-labelledby="sd-race-title sd-race-desc"
           >
@@ -291,6 +321,24 @@ import ScopeNote from './ScopeNote.astro';
             <line x1="252" y1="49" x2="440" y2="49" stroke="#141414" stroke-width="1.25" stroke-dasharray="4 3" marker-end="url(#sd-arrow)" />
             <line x1="436" y1="130" x2="490" y2="176" stroke="#2F55F4" stroke-width="1.5" marker-end="url(#sd-arrow-blue)" />
           </svg>
+          <div class="mobile-diagram" aria-label="Generation counter stale-cache race prevention">
+            <div class="m-step">
+              <strong>1. Slow Reader reads gen = v41</strong>
+              <span>Fetches old rows from PostgreSQL.</span>
+            </div>
+            <div class="m-step m-step--blue">
+              <strong>2. Admin Writer commits PG + Redis INCR</strong>
+              <span><code>students:gen</code> bumps <code>v41 → v42</code>.</span>
+            </div>
+            <div class="m-step m-step--red">
+              <strong>3. Slow Reader writes stale v41</strong>
+              <span>Lands in retired key <code>v41</code>; never read again.</span>
+            </div>
+            <div class="m-step m-step--blue">
+              <strong>4. Next Reader reads gen = v42</strong>
+              <span>Cache MISS → fresh PostgreSQL <code>REPEATABLE READ</code>.</span>
+            </div>
+          </div>
         </figure>
       </div>
 
@@ -305,16 +353,17 @@ import ScopeNote from './ScopeNote.astro';
         </ul>
         <p class="work-row__hook">
           Why deleting Redis keys on write still serves stale data—and how a generation counter
-          eliminates the race.
+          prevents it.
         </p>
         <p class="work-row__summary">
-          A Go <code>net/http</code> REST API with PostgreSQL (<code>REPEATABLE READ</code>
-          <code>readOnlySnapshot</code> so paged rows and totals agree), Redis cache-aside, JWT
-          roles (<code>admin</code> / <code>viewer</code>), and a Next.js UI.
+          A Go <code>net/http</code> API with PostgreSQL, Redis cache-aside, JWT roles
+          (<code>admin</code> / <code>viewer</code>), and a Next.js UI. Demonstrates consistent
+          paged reads via <code>REPEATABLE READ</code> (<code>readOnlySnapshot</code>) and
+          versioned cache invalidation.
         </p>
         <p class="work-row__evidence">
-          <strong>Verified by test:</strong> <code>TestSlowReaderCannotLeaveAStaleEntryBehind</code>
-          reproduces the exact interleaving above, alongside live Postgres/Redis CI tests and clean
+          <strong>Evidence:</strong> <code>TestSlowReaderCannotLeaveAStaleEntryBehind</code>
+          reproduces the slow-reader race directly, alongside live Postgres/Redis CI tests and clean
           DB fallthrough if Redis is down.
         </p>
         <ScopeNote label="Cache &amp; Auth Assumptions">
@@ -363,13 +412,11 @@ import ScopeNote from './ScopeNote.astro';
         </div>
         <div class="work-row__intro">
           <p class="work-row__hook">
-            An offline-first Amharic literature reader built with Kotlin, Jetpack Compose, and
-            Ge'ez-optimized typography.
+            An offline-first Amharic literature reader built in Kotlin and Jetpack Compose.
           </p>
           <p class="work-row__summary">
-            <code>MainViewModel.rebuildLibrary()</code> layers bundled <code>SampleBooks</code>,
-            live Firestore <code>Books</code> streams, and local Room v5 storage
-            (<code>AppDatabase</code>) so downloaded books open immediately with zero network.
+            Combines bundled, cloud, and local book catalogs, with downloaded books stored in Room
+            for offline reading.
           </p>
         </div>
       </div>
@@ -559,7 +606,6 @@ import ScopeNote from './ScopeNote.astro';
   .diagram-panel__svg {
     width: 100%;
     height: auto;
-    display: block;
   }
 
   /* 05: Android Product Showcase */

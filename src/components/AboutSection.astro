@@ -5,31 +5,34 @@
   <div class="grid-12 about__grid">
     <aside class="about__rail">
       <p class="eyebrow">About · ANAXMD</p>
-      <h2 class="section-heading about__heading">Why I build systems to break them</h2>
+      <h2 class="section-heading about__heading">Ana Mohammed</h2>
       <dl class="about__meta">
         <div>
-          <dt>Focus</dt>
-          <dd>Distributed Systems · Backend Engineering · Android Development</dd>
+          <dt>Field</dt>
+          <dd>Software Engineering</dd>
         </div>
         <div>
-          <dt>Primary Stack</dt>
-          <dd>Go · Kotlin · PostgreSQL · Redis · TypeScript</dd>
+          <dt>Identity</dt>
+          <dd>ANAXMD</dd>
+        </div>
+        <div>
+          <dt>Focus</dt>
+          <dd>Distributed Systems · Backend Engineering · Android</dd>
         </div>
       </dl>
     </aside>
 
     <div class="about__body">
       <p class="about__lead">
-        Most software looks fine on the happy path. I’m interested in what happens when a process
-        receives <code>kill -9</code> mid-step, a disk drops unsynced bytes, or a slow reader
-        races a cache invalidation.
+        I build systems, investigate their failure modes, and care about what happens when things
+        go wrong.
       </p>
       <p class="about__copy">
-        Across these five repositories, the recurring goal is to make failure modes observable and
-        reproducible: running a zero-I/O Raft core inside both deterministic fault simulations and
-        WebAssembly, verifying WAL recovery on simulated crashes, testing lease adoption under
-        process termination, and building an offline-first Amharic reader that works without a
-        network connection.
+        Across these five repositories, the focus is making failures observable and reproducible:
+        running a zero-I/O Raft core inside deterministic fault simulations and WebAssembly,
+        verifying WAL recovery across simulated crashes, testing PostgreSQL lease adoption under
+        <code>kill -9</code>, preventing cache races with generation counters, and building an
+        offline-first Amharic reader.
       </p>
 
       <div class="about__ledger" aria-label="Verification habits across repositories">
@@ -37,22 +40,22 @@
           <span class="eyebrow">01 · Deterministic Replay</span>
           <p>
             <code>ForgeDB</code> and <code>raft-lab</code> run single-seed simulations so any
-            discovered bug or trace replays bit for bit.
+            discovered failure replays bit for bit.
           </p>
         </div>
         <div class="about__ledger-item">
-          <span class="eyebrow">02 · Real Failure Harnesses</span>
+          <span class="eyebrow">02 · Failure Harnesses</span>
           <p>
             <code>durable-engine</code> tests worker recovery with <code>kill -9</code>;
-            <code>student-directory</code> tests slow-reader cache races in CI against live
-            PostgreSQL and Redis.
+            <code>student-directory</code> tests cache races in CI against live PostgreSQL and
+            Redis.
           </p>
         </div>
         <div class="about__ledger-item">
           <span class="eyebrow">03 · Honest Boundaries</span>
           <p>
-            Each repository documents what it intentionally omits or defers instead of claiming
-            production completeness where tradeoffs were made.
+            Each project documents what it intentionally omits or defers instead of claiming
+            production completeness.
           </p>
         </div>
       </div>
@@ -99,11 +102,11 @@
   }
 
   .about__lead {
-    font-size: 1.125rem;
-    font-weight: 500;
-    line-height: 1.5;
+    font-size: 1.1875rem;
+    font-weight: 600;
+    line-height: 1.45;
     color: var(--ink);
-    max-width: 60ch;
+    max-width: 58ch;
   }
 
   .about__copy {

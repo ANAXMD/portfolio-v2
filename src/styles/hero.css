@@ -232,7 +232,28 @@ button {
 
 .node-group:focus-visible .node-box {
   stroke: var(--blue);
-  stroke-width: 2.5;
+  stroke-width: 2.75;
+}
+
+.selected-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  background-color: rgba(20, 20, 20, 0.025);
+}
+
+.selected-bar__info {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink);
+}
+
+.selected-bar__info strong {
+  color: var(--blue);
 }
 
 .svg-mono {

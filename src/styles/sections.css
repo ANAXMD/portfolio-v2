@@ -106,7 +106,70 @@ code {
   color: var(--ink-muted);
 }
 
+/* Responsive Diagrams: Mobile Stacked HTML (<768px) vs Desktop SVG (>=768px) */
+.desktop-diagram {
+  display: none;
+}
+
+.mobile-diagram {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.m-step {
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  background-color: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.m-step strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.m-step--blue {
+  border-color: var(--blue);
+  border-left-width: 3px;
+}
+
+.m-step--blue strong {
+  color: var(--blue);
+}
+
+.m-step--red {
+  border-color: var(--red);
+  border-style: dashed;
+  border-left-style: solid;
+  border-left-width: 3px;
+}
+
+.m-step--red strong {
+  color: var(--red);
+}
+
+.m-arrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  padding-left: 8px;
+}
+
 @media (min-width: 768px) {
+  .desktop-diagram {
+    display: block;
+  }
+
+  .mobile-diagram {
+    display: none;
+  }
+
   .section-band {
     padding-block: 64px;
   }

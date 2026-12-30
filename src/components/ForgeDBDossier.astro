@@ -9,35 +9,34 @@ import ScopeNote from './ScopeNote.astro';
         <p class="eyebrow forgedb-dossier__eyebrow">01 / Storage Durability &amp; Linearizability · Go</p>
         <h2 class="forgedb-dossier__title">ForgeDB</h2>
         <p class="forgedb-dossier__hook">
-          What happens when a Raft node crashes mid-write and the disk loses unsynced bytes?
+          What happens when a Raft node crashes mid-write and the disk drops unsynced bytes?
         </p>
         <p class="forgedb-dossier__summary">
-          ForgeDB extends the pure zero-I/O <code>raft/</code> and <code>sim/</code> lineage from
-          <code>raft-lab</code> with a crash-recoverable WAL (<code>wal/</code>) and a linearizable
-          KV state machine (<code>kv/</code>) verified with Porcupine.
+          ForgeDB builds on the zero-I/O <code>raft/</code> and <code>sim/</code> core from
+          <code>raft-lab</code>, adding a checksummed WAL (<code>wal/</code>) and a Porcupine-checked
+          KV state machine (<code>kv/</code>) to demonstrate crash recovery and linearizability.
         </p>
 
         <ul class="forgedb-dossier__points">
           <li>
-            <strong>Header CRC before length trust:</strong> 13-byte header CRC32C is verified
-            before reading the payload length, preventing a bit flip from causing a bad read.
+            <strong>Header CRC checked first:</strong> A 13-byte header CRC32C is verified before
+            reading the payload length, preventing bit flips from causing bad reads.
           </li>
           <li>
             <strong>Torn tails vs. mid-log damage:</strong> <code>wal.Open</code> trims partial or
-            zeroed EOF tails, but refuses to open on mid-log corruption.
+            zeroed EOF tails, but fails stop on mid-log corruption.
           </li>
           <li>
             <strong>Strict persistence ordering:</strong> <code>wal.Save</code> →
-            <code>wal.Sync</code> (and parent-dir <code>fsync</code> in <code>wal.OpenFile</code>)
-            completes before <code>sim/</code> sends messages or applies to <code>kv/</code>.
+            <code>wal.Sync</code> (plus parent-dir <code>fsync</code> in <code>wal.OpenFile</code>)
+            completes before sending messages or applying to <code>kv/</code>.
           </li>
         </ul>
 
         <ScopeNote label="Prototype Scope &amp; Lineage">
-          Shares its core <code>raft/</code> and <code>sim/</code> lineage with <code>raft-lab</code>,
-          adding <code>wal/</code> and <code>kv/</code>. Deliberately an engineering prototype—it
-          excludes a real network transport, server process, log compaction/snapshots, and external
-          client API.
+          Shares <code>raft/</code> and <code>sim/</code> lineage with <code>raft-lab</code>.
+          Scoped strictly as an engineering test lab—excludes a network transport, server process,
+          log compaction/snapshots, and an external client API.
         </ScopeNote>
 
         <div class="forgedb-dossier__links">
@@ -63,7 +62,7 @@ import ScopeNote from './ScopeNote.astro';
           </figcaption>
           <svg
             viewBox="0 0 640 185"
-            class="diagram-svg"
+            class="diagram-svg desktop-diagram"
             role="img"
             aria-labelledby="wal-frame-title wal-frame-desc"
           >
@@ -110,6 +109,24 @@ import ScopeNote from './ScopeNote.astro';
             <text x="340" y="130" class="svg-mono" font-size="11" font-weight="500" fill="#D93A2B">MID-LOG CORRUPTION → FAIL-STOP</text>
             <text x="340" y="150" class="svg-sans" font-size="11.5" fill="#141414">Damage followed by data refuses to open file.</text>
           </svg>
+          <div class="mobile-diagram" aria-label="13-byte WAL record framing and recovery">
+            <div class="m-step m-step--blue">
+              <strong>Step 1 · 13-Byte Header (Checked First)</strong>
+              <span><code>Length (4B)</code> · <code>Type (1B)</code> · <code>Header CRC32C (4B)</code> · <code>Payload CRC32C (4B)</code></span>
+            </div>
+            <div class="m-step">
+              <strong>Step 2 · Payload (≤ 16 MiB)</strong>
+              <span>HardState / Log entries; batches &gt;16 MiB split all-or-nothing.</span>
+            </div>
+            <div class="m-step m-step--blue">
+              <strong>Torn Tail at EOF → Truncate</strong>
+              <span>Partial final record or zero tail trimmed safely.</span>
+            </div>
+            <div class="m-step m-step--red">
+              <strong>Mid-Log Corruption → Fail-Stop</strong>
+              <span>Damage followed by data refuses to open file.</span>
+            </div>
+          </div>
         </figure>
 
         <!-- Diagram 2: Persistence Ordering & Ready/Advance Loop -->
@@ -119,7 +136,7 @@ import ScopeNote from './ScopeNote.astro';
           </figcaption>
           <svg
             viewBox="0 0 640 245"
-            class="diagram-svg"
+            class="diagram-svg desktop-diagram"
             role="img"
             aria-labelledby="forgedb-loop-title forgedb-loop-desc"
           >
@@ -189,6 +206,22 @@ import ScopeNote from './ScopeNote.astro';
             <text x="16" y="175" class="svg-mono" font-size="10.5" fill="#52504A">Offline trace viewer:</text>
             <text x="16" y="195" class="svg-mono" font-size="10.5" fill="#141414">cmd/trace → web/trace.html</text>
           </svg>
+          <div class="mobile-diagram" aria-label="ForgeDB persistence ordering">
+            <div class="m-step">
+              <strong>sim/ · Driver &amp; Faults</strong>
+              <span>Feeds <code>Tick</code> / <code>Step</code> on <code>wal.MemFS</code>; checks 4 invariants/event.</span>
+            </div>
+            <span class="m-arrow" aria-hidden="true">↓ Ready</span>
+            <div class="m-step m-step--blue">
+              <strong>1. wal/ · Save → Sync FIRST</strong>
+              <span>Persists hard state + log suffix + parent-dir <code>fsync</code> before anything else.</span>
+            </div>
+            <span class="m-arrow" aria-hidden="true">↓ synced</span>
+            <div class="m-step">
+              <strong>2. Send &amp; 3. kv/ Apply</strong>
+              <span>Routes outbound messages via <code>sim/</code>; applies committed entries to Porcupine-verified <code>kv/</code>.</span>
+            </div>
+          </div>
         </figure>
       </div>
     </div>
@@ -280,7 +313,6 @@ import ScopeNote from './ScopeNote.astro';
   .diagram-svg {
     width: 100%;
     height: auto;
-    display: block;
   }
 
   @media (min-width: 768px) {

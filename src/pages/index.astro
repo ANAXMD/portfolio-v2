@@ -23,12 +23,29 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Go ahead. Break it. — ANAXMD</title>
+    <title>Ana Mohammed (ANAXMD) — Go ahead. Break it.</title>
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
     <meta
       name="description"
+      content="Interactive 5-node Raft consensus experiment running the raft-lab Go simulator in WebAssembly, plus systems case studies in Go, PostgreSQL, Redis, and Kotlin."
+    />
+    <meta property="og:title" content="Ana Mohammed (ANAXMD) — Go ahead. Break it." />
+    <meta
+      property="og:description"
+      content="Interactive 5-node Raft consensus experiment running the raft-lab Go simulator in WebAssembly, plus systems case studies."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://anaxmd.github.io/portfolio-v2/" />
+    <meta property="og:image" content="https://anaxmd.github.io/portfolio-v2/og-preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Ana Mohammed (ANAXMD) — Go ahead. Break it." />
+    <meta
+      name="twitter:description"
       content="Interactive 5-node Raft consensus experiment running the raft-lab Go simulator in WebAssembly."
     />
+    <meta name="twitter:image" content="https://anaxmd.github.io/portfolio-v2/og-preview.png" />
   </head>
   <body>
     <a href="#top" class="skip-link">Skip to main content</a>
@@ -104,17 +121,26 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           </div>
 
           <div id="fallback-box" class="fallback-box" hidden>
-            <strong>WebAssembly simulator unavailable.</strong>
-            <span id="fallback-reason"></span>
-            You can still explore the standalone
+            <strong>Interactive simulator unavailable.</strong>
+            The WebAssembly Raft cluster could not be loaded in this browser, but all project case
+            studies below remain available. You can also try the standalone
             <a href="https://anaxmd.github.io/raft-lab/" target="_blank" rel="noopener noreferrer">
               raft-lab live demo ↗
             </a>.
           </div>
 
           <div class="controls" aria-label="Cluster failure controls">
+            <div id="selected-bar" class="selected-bar" aria-live="polite">
+              <span id="selected-info" class="selected-bar__info">
+                Selected: <strong>N1</strong> · Waiting for simulator
+              </span>
+              <button type="button" id="btn-toggle-selected" class="btn" disabled>
+                Crash N1
+              </button>
+            </div>
+
             <div class="controls__group">
-              <span class="controls__label">Nodes (Crash / Restart)</span>
+              <span class="controls__label">Nodes (Select &amp; Crash / Restart)</span>
               <div id="node-controls" class="controls__row">
                 <button type="button" class="btn" data-node="1" disabled>Crash N1</button>
                 <button type="button" class="btn" data-node="2" disabled>Crash N2</button>
@@ -186,7 +212,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const statusLabel = document.getElementById('status-label')!;
       const statusText = document.getElementById('status-text')!;
       const fallbackBox = document.getElementById('fallback-box')!;
-      const fallbackReason = document.getElementById('fallback-reason')!;
+      const selectedInfo = document.getElementById('selected-info')!;
+      const btnToggleSelected = document.getElementById('btn-toggle-selected') as HTMLButtonElement;
 
       const nodeButtons = Array.from(
         document.querySelectorAll<HTMLButtonElement>('#node-controls button[data-node]')
@@ -197,8 +224,21 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
       let simApi: RaftSimAPI | null = null;
       let cluster: ClusterState = createInitialClusterState();
+      let selectedNodeId: NodeID = 1;
       let seedCounter = 1;
       let renderScheduled = false;
+
+      interface NodeSvgRefs {
+        group: SVGGElement;
+        selectRing: SVGRectElement;
+        box: SVGRectElement;
+        title: SVGTextElement;
+        status: SVGTextElement;
+        role: SVGTextElement;
+        metrics: SVGTextElement;
+      }
+
+      const nodeSvgMap = new Map<NodeID, NodeSvgRefs>();
 
       function el<K extends keyof SVGElementTagNameMap>(
         tag: K,
@@ -222,7 +262,106 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       function toggleNode(id: NodeID) {
         const n = cluster.nodes[id];
         if (!n) return;
+        selectedNodeId = id;
         sendCmd({ kind: n.up ? 'crash' : 'restart', node: id });
+        renderCluster();
+      }
+
+      function handleNodeActivate(id: NodeID) {
+        if (selectedNodeId === id) {
+          toggleNode(id);
+        } else {
+          selectedNodeId = id;
+          renderCluster();
+        }
+      }
+
+      function initNodeElements() {
+        svgNodes.replaceChildren();
+        for (const id of NODE_IDS) {
+          const pos = NODE_POS[id];
+          const boxW = 148;
+          const boxH = 86;
+          const bx = pos.x - boxW / 2;
+          const by = pos.y - boxH / 2;
+
+          const group = el('g', {
+            class: 'node-group',
+            role: 'button',
+            tabindex: 0,
+            'data-node': id,
+          });
+
+          const selectRing = el('rect', {
+            x: bx - 5,
+            y: by - 5,
+            width: boxW + 10,
+            height: boxH + 10,
+            fill: 'none',
+            stroke: '#2F55F4',
+            'stroke-width': 1.5,
+            'stroke-dasharray': '3 3',
+            visibility: 'hidden',
+          });
+
+          const box = el('rect', {
+            x: bx,
+            y: by,
+            width: boxW,
+            height: boxH,
+            fill: '#F4F0E6',
+            stroke: '#141414',
+            'stroke-width': 1.5,
+            class: 'node-box',
+          });
+
+          const title = el('text', {
+            x: bx + 12,
+            y: by + 23,
+            class: 'svg-mono',
+            'font-size': 14,
+            'font-weight': 500,
+          });
+          title.textContent = `N${id}`;
+
+          const status = el('text', {
+            x: bx + boxW - 12,
+            y: by + 23,
+            'text-anchor': 'end',
+            class: 'svg-mono',
+            'font-size': 11,
+            'font-weight': 500,
+          });
+
+          const role = el('text', {
+            x: bx + 12,
+            y: by + 47,
+            class: 'svg-sans',
+            'font-size': 14,
+            'font-weight': 600,
+          });
+
+          const metrics = el('text', {
+            x: bx + 12,
+            y: by + 70,
+            class: 'svg-mono',
+            'font-size': 11.5,
+            fill: '#52504A',
+          });
+
+          group.append(selectRing, box, title, status, role, metrics);
+
+          group.addEventListener('click', () => handleNodeActivate(id));
+          group.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleNodeActivate(id);
+            }
+          });
+
+          svgNodes.appendChild(group);
+          nodeSvgMap.set(id, { group, selectRing, box, title, status, role, metrics });
+        }
       }
 
       function renderCluster() {
@@ -338,92 +477,49 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           );
         }
 
-        // Nodes layer
-        svgNodes.replaceChildren();
+        // Update persistent SVG node elements in place (preserves keyboard focus)
         for (const id of NODE_IDS) {
           const n = cluster.nodes[id];
-          const pos = NODE_POS[id];
+          const refs = nodeSvgMap.get(id);
+          if (!n || !refs) continue;
           const isLeader = n.up && n.role === Role.Leader;
           const isDown = !n.up;
+          const isSelected = selectedNodeId === id;
 
-          const g = el('g', {
-            class: 'node-group',
-            role: 'button',
-            tabindex: 0,
-            'aria-label': `Node N${id}, ${isDown ? 'crashed' : ROLE_LABELS[n.role]}, term ${n.term}, commit ${n.commit}. Activate to ${isDown ? 'restart' : 'crash'}.`,
-          });
-
-          const boxW = 148;
-          const boxH = 86;
-          const bx = pos.x - boxW / 2;
-          const by = pos.y - boxH / 2;
-
-          g.appendChild(
-            el('rect', {
-              x: bx,
-              y: by,
-              width: boxW,
-              height: boxH,
-              fill: '#F4F0E6',
-              stroke: isDown ? '#D93A2B' : isLeader ? '#2F55F4' : '#141414',
-              'stroke-width': isLeader || isDown ? 2 : 1.5,
-              ...(isDown ? { 'stroke-dasharray': '4 3' } : {}),
-              class: 'node-box',
-            })
+          refs.group.setAttribute('aria-pressed', String(isSelected));
+          refs.group.setAttribute(
+            'aria-label',
+            `Node N${id}, ${isSelected ? 'selected, ' : ''}${isDown ? 'crashed' : ROLE_LABELS[n.role]}, term ${n.term}, commit ${n.commit}. ${isSelected ? `Activate to ${isDown ? 'restart' : 'crash'}.` : 'Activate to select.'}`
           );
 
-          const title = el('text', {
-            x: bx + 12,
-            y: by + 23,
-            class: 'svg-mono',
-            'font-size': 14,
-            'font-weight': 500,
-            fill: isDown ? '#D93A2B' : '#141414',
-          });
-          title.textContent = `N${id}`;
-          g.appendChild(title);
+          refs.selectRing.setAttribute('visibility', isSelected ? 'visible' : 'hidden');
+          refs.selectRing.setAttribute('stroke', isDown ? '#D93A2B' : '#2F55F4');
 
-          const status = el('text', {
-            x: bx + boxW - 12,
-            y: by + 23,
-            'text-anchor': 'end',
-            class: 'svg-mono',
-            'font-size': 11,
-            'font-weight': 500,
-            fill: isDown ? '#D93A2B' : isLeader ? '#2F55F4' : '#52504A',
-          });
-          status.textContent = isDown ? 'DOWN' : 'UP';
-          g.appendChild(status);
+          refs.box.setAttribute('stroke', isDown ? '#D93A2B' : isLeader ? '#2F55F4' : '#141414');
+          refs.box.setAttribute('stroke-width', isLeader || isDown ? '2' : '1.5');
+          if (isDown) refs.box.setAttribute('stroke-dasharray', '4 3');
+          else refs.box.removeAttribute('stroke-dasharray');
 
-          const roleText = el('text', {
-            x: bx + 12,
-            y: by + 47,
-            class: 'svg-sans',
-            'font-size': 14,
-            'font-weight': isLeader ? 700 : 600,
-            fill: isDown ? '#D93A2B' : isLeader ? '#2F55F4' : '#141414',
-          });
-          roleText.textContent = isDown ? 'Crashed' : ROLE_LABELS[n.role];
-          g.appendChild(roleText);
+          refs.title.setAttribute('fill', isDown ? '#D93A2B' : '#141414');
 
-          const metrics = el('text', {
-            x: bx + 12,
-            y: by + 70,
-            class: 'svg-mono',
-            'font-size': 11.5,
-            fill: '#52504A',
-          });
-          metrics.textContent = `TERM ${n.term} · CMT ${n.commit}`;
-          g.appendChild(metrics);
+          refs.status.setAttribute('fill', isDown ? '#D93A2B' : isLeader ? '#2F55F4' : '#52504A');
+          refs.status.textContent = isDown ? 'DOWN' : 'UP';
 
-          g.addEventListener('click', () => toggleNode(id));
-          g.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              toggleNode(id);
-            }
-          });
-          svgNodes.appendChild(g);
+          refs.role.setAttribute('fill', isDown ? '#D93A2B' : isLeader ? '#2F55F4' : '#141414');
+          refs.role.setAttribute('font-weight', isLeader ? '700' : '600');
+          refs.role.textContent = isDown ? 'Crashed' : ROLE_LABELS[n.role];
+
+          refs.metrics.textContent = `TERM ${n.term} · CMT ${n.commit}`;
+        }
+
+        // Sync selected node bar
+        const sel = cluster.nodes[selectedNodeId];
+        if (sel) {
+          const selRole = sel.up ? ROLE_LABELS[sel.role] : 'Crashed';
+          selectedInfo.innerHTML = `Selected: <strong>N${sel.id}</strong> · ${selRole} · Term ${sel.term} · Commit ${sel.commit}`;
+          btnToggleSelected.disabled = !simApi;
+          btnToggleSelected.textContent = sel.up ? `Crash N${sel.id}` : `Restart N${sel.id}`;
+          btnToggleSelected.classList.toggle('btn--danger', !sel.up);
         }
 
         // Sync accessible buttons
@@ -469,6 +565,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         );
       }
 
+      btnToggleSelected.addEventListener('click', () => {
+        toggleNode(selectedNodeId);
+      });
+
       for (const btn of nodeButtons) {
         btn.addEventListener('click', () => {
           toggleNode(Number(btn.dataset.node));
@@ -488,7 +588,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         startSimulation(seedCounter);
       });
 
-      // Render initial 5-node geometry immediately before WASM finishes loading
+      // Initialize persistent SVG node elements and render initial geometry
+      initNodeElements();
       renderCluster();
 
       loadRaftWasm()
@@ -497,11 +598,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           startSimulation(seedCounter);
         })
         .catch((err: unknown) => {
-          const msg = err instanceof Error ? err.message : 'Unable to load sim.wasm.';
+          console.error('RaftSim initialization failed:', err);
           statusBanner.classList.add('status-banner--failure');
-          statusLabel.textContent = 'WebAssembly Unavailable';
-          statusText.textContent = msg;
-          fallbackReason.textContent = `(${msg}) `;
+          statusLabel.textContent = 'Interactive Simulator Unavailable';
+          statusText.textContent =
+            'The WebAssembly Raft simulator could not be loaded in this browser. The rest of the portfolio remains available below.';
           fallbackBox.hidden = false;
         });
     </script>

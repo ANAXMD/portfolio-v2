@@ -4,7 +4,6 @@
 <header class="topbar topbar--nav">
   <a href="#top" class="topbar__brand topbar__brand-link">ANAXMD</a>
   <nav class="topbar__nav" aria-label="Primary navigation">
-    <a href="#forgedb" class="topbar__nav-link topbar__nav-link--desktop">ForgeDB</a>
     <a href="#work" class="topbar__nav-link">Works</a>
     <a href="#about" class="topbar__nav-link">About</a>
     <a href="#contact" class="topbar__nav-link">Contact</a>
@@ -56,31 +55,9 @@
     color: var(--ink);
   }
 
-  .topbar__nav-link--desktop {
-    display: none;
-  }
-
-  .topbar__nav-link--external {
-    color: var(--blue);
-  }
-
-  .topbar__nav-link--external:hover {
-    color: var(--blue-hover);
-  }
-
-  @media (min-width: 400px) {
-    .topbar__nav {
-      gap: 16px;
-    }
-  }
-
   @media (min-width: 768px) {
     .topbar__nav {
       gap: 24px;
-    }
-
-    .topbar__nav-link--desktop {
-      display: inline-block;
     }
   }
 </style>
